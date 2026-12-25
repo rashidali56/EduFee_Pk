@@ -1,0 +1,1659 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>EduFee PK</title>
+    <meta
+      name="description"
+      content="Mobile-first student fee, attendance, and WhatsApp reminder manager for Pakistani tuition academies, online Quran academies, and gyms."
+    />
+    <meta property="og:title" content="EduFee PK" />
+    <meta
+      property="og:description"
+      content="Mobile-first student fee, attendance, and WhatsApp reminder manager for Pakistani tuition academies, online Quran academies, and gyms."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <!-- PWA Meta Tags -->
+    <link rel="manifest" href="/manifest.json" />
+    <meta name="theme-color" content="#046C4E" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="EduFee PK" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+
+    <!-- Typography: Plus Jakarta Sans (Display), DM Sans (Body), IBM Plex Mono (Codes/Receipts) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@600;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- Tailwind CSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: {
+              display: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+              body: ['"DM Sans"', 'system-ui', 'sans-serif'],
+              mono: ['"IBM Plex Mono"', 'ui-monospace', 'monospace'],
+            },
+            colors: {
+              canvas: '#F5F7F6',
+              surface: '#FFFFFF',
+              ink: '#111C18',
+              muted: '#52605A',
+              line: '#DCE3DF',
+              emeraldbrand: {
+                DEFAULT: '#046C4E',
+                hover: '#03543C',
+                soft: '#ECF6F2',
+              },
+              whatsapp: {
+                DEFAULT: '#128C7E',
+                hover: '#0E7367',
+                soft: '#EBF7F5',
+              },
+            },
+          },
+        },
+      };
+    </script>
+
+    <!-- Supabase JS Client v2 via CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <style>
+      html,
+      body {
+        font-family: 'DM Sans', system-ui, -apple-system, sans-serif;
+        background-color: #f5f7f6;
+        color: #111c18;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      h1,
+      h2,
+      h3,
+      .font-display {
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+      }
+
+      .tabular-nums {
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* Smooth compositor-only transitions */
+      .sheet-enter {
+        animation: sheetIn 180ms cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      @keyframes sheetIn {
+        from {
+          opacity: 0;
+          transform: translateY(14px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .sheet-enter {
+          animation: none;
+        }
+      }
+
+      /* Hide scrollbar on compact mobile horizontal filter row */
+      .no-scrollbar::-webkit-scrollbar {
+        display: none;
+      }
+      .no-scrollbar {
+        -ms-overflow-style: none;
+        scrollbar-width: none;
+      }
+
+      .pb-safe {
+        padding-bottom: max(1rem, env(safe-area-inset-bottom));
+      }
+    </style>
+  </head>
+  <body class="min-h-screen bg-canvas text-ink antialiased selection:bg-emeraldbrand-soft selection:text-emeraldbrand">
+    <!-- Offline Connectivity Banner -->
+    <div
+      id="offline-banner"
+      class="hidden fixed bottom-4 left-4 right-4 sm:left-auto sm:right-5 sm:max-w-sm z-50 rounded-xl bg-amber-700 px-4 py-3 text-sm font-medium text-white shadow-lg flex items-center justify-between gap-3"
+      role="status"
+      aria-live="polite"
+    >
+      <span>You are offline. Reconnect to sync changes with Supabase.</span>
+    </div>
+
+    <!-- Toast Notification Container -->
+    <div
+      id="toast-container"
+      class="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-5 sm:w-full sm:max-w-sm z-50 flex flex-col gap-2 pointer-events-none"
+      aria-live="polite"
+    ></div>
+
+    <!-- ===================================================================== -->
+    <!-- VIEW 1: LOADING SESSION                                               -->
+    <!-- ===================================================================== -->
+    <main id="view-loading" class="min-h-screen flex items-center justify-center p-6">
+      <div class="text-center">
+        <div
+          class="mx-auto mb-4 h-11 w-11 rounded-2xl bg-emeraldbrand text-white flex items-center justify-center"
+          aria-hidden="true"
+        >
+          <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="4" y="3" width="16" height="18" rx="3" />
+            <path d="M8 8h5M8 12h8M8 16h4" stroke-linecap="round" />
+          </svg>
+        </div>
+        <p class="font-display text-base font-semibold text-ink">EduFee PK</p>
+        <p class="mt-1 text-sm text-muted">Loading your academy records...</p>
+      </div>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- VIEW 1B: PUBLIC LANDING PAGE (SHOWN BEFORE LOGIN)                     -->
+    <!-- ===================================================================== -->
+    <div id="view-landing" class="hidden">
+      <div class="min-h-screen flex flex-col bg-canvas text-ink">
+        <!-- 3-Zone Sticky Top Navigation Bar -->
+        <header class="sticky top-0 z-30 h-[62px] bg-surface/95 backdrop-blur-md border-b border-line">
+          <div class="max-w-6xl mx-auto h-full px-4 sm:px-6 flex items-center justify-between gap-4 sm:gap-8">
+            <!-- Zone 1: Brand Wordmark -->
+            <a
+              href="#landing-top"
+              class="font-display text-lg font-bold tracking-tight text-emeraldbrand whitespace-nowrap shrink-0"
+            >
+              EduFee PK
+            </a>
+
+            <!-- Zone 2: Navigation Links -->
+            <nav class="hidden md:flex items-center gap-7 text-sm font-medium text-muted" aria-label="Landing navigation">
+              <a href="#features" class="hover:text-ink hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0">Features</a>
+              <a href="#how-it-works" class="hover:text-ink hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0">How It Works</a>
+              <a href="#pricing" class="hover:text-ink hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0">Pricing</a>
+              <button
+                type="button"
+                data-pwa-install-btn
+                class="hidden hover:text-emeraldbrand hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
+              >
+                Install App
+              </button>
+            </nav>
+
+            <!-- Zone 3: Primary Login Action -->
+            <div class="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                data-goto-login
+                class="min-h-[42px] px-4 sm:px-5 py-2 rounded-xl bg-emeraldbrand text-white text-sm font-semibold hover:bg-emeraldbrand-hover active:scale-[0.98] transition whitespace-nowrap shrink-0"
+              >
+                Login
+              </button>
+            </div>
+          </div>
+        </header>
+
+        <main id="landing-top" class="flex-1">
+          <!-- Hero Section -->
+          <section class="max-w-6xl mx-auto px-4 sm:px-6 pt-12 pb-16 sm:pt-16 sm:pb-24 lg:pt-20">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+              <!-- Copy Column -->
+              <div class="lg:col-span-7">
+                <p class="text-xs font-semibold text-emeraldbrand tracking-wide">
+                  For Pakistani Tuition Academies · Online Quran Teachers · Gyms
+                </p>
+                <h1
+                  class="mt-4 font-display font-bold tracking-tight text-ink leading-[1.1]"
+                  style="font-size: clamp(2.15rem, 4.4vw, 3.5rem); text-wrap: balance"
+                >
+                  Collect monthly fees and mark attendance from WhatsApp.
+                </h1>
+                <p class="mt-5 text-base sm:text-lg leading-relaxed text-muted max-w-xl">
+                  Replace paper registers and Excel sheets with a fast mobile ledger built for PKR
+                  fees. Send 1-tap payment reminders, digital fee receipts, and absent alerts with
+                  zero WhatsApp API cost.
+                </p>
+
+                <div class="mt-8 flex flex-col sm:flex-row sm:items-center gap-3">
+                  <button
+                    type="button"
+                    data-open-ai-trial
+                    class="min-h-[50px] px-6 py-3 rounded-xl bg-emeraldbrand text-white text-sm sm:text-base font-semibold hover:bg-emeraldbrand-hover active:scale-[0.99] transition whitespace-nowrap flex items-center justify-center gap-2"
+                  >
+                    <span>Start 14-Day Free Trial</span>
+                    <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                      <path d="M5 12h14m-6-6 6 6-6 6" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                  </button>
+                  <button
+                    type="button"
+                    data-goto-login
+                    class="min-h-[50px] px-6 py-3 rounded-xl border border-line bg-surface text-ink text-sm sm:text-base font-semibold hover:bg-white hover:border-ink/25 transition whitespace-nowrap"
+                  >
+                    Owner Login
+                  </button>
+                </div>
+
+                <p class="mt-5 text-xs sm:text-sm text-muted flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                  <span>14 days free (up to 5 students)</span>
+                  <span aria-hidden="true" class="text-line">·</span>
+                  <span>No card required</span>
+                  <span aria-hidden="true" class="text-line">·</span>
+                  <span>Setup in 30 seconds via AI chat</span>
+                </p>
+              </div>
+
+              <!-- Visual Ledger Preview Column (Static illustrative UI sample) -->
+              <div class="lg:col-span-5">
+                <div class="bg-surface border border-line rounded-2xl p-5 sm:p-6">
+                  <div class="flex items-center justify-between gap-3 pb-4 border-b border-line">
+                    <div>
+                      <p class="font-display text-sm font-bold text-ink">Al-Noor Science Academy</p>
+                      <p class="mt-0.5 text-xs text-muted">Sample preview · EasyPaisa 0300-1234567</p>
+                    </div>
+                    <span class="font-display text-sm font-bold text-emeraldbrand tabular-nums">Rs. 18,500</span>
+                  </div>
+
+                  <div class="divide-y divide-line">
+                    <div class="py-4 flex items-center justify-between gap-3">
+                      <div class="min-w-0">
+                        <p class="text-sm font-semibold text-ink truncate">Ayesha Siddiqui</p>
+                        <p class="text-xs text-muted">Matric Science · Due 5th · Unpaid</p>
+                      </div>
+                      <span class="text-xs font-semibold text-whatsapp whitespace-nowrap shrink-0">
+                        Send Reminder
+                      </span>
+                    </div>
+
+                    <div class="py-4 flex items-center justify-between gap-3">
+                      <div class="min-w-0">
+                        <p class="text-sm font-semibold text-ink truncate">Hamza Raza</p>
+                        <p class="text-xs text-muted">Nazra 5 PM · Present · Paid</p>
+                      </div>
+                      <span class="text-xs font-semibold text-emeraldbrand whitespace-nowrap shrink-0 tabular-nums">
+                        Rs. 3,000
+                      </span>
+                    </div>
+
+                    <div class="py-4 flex items-center justify-between gap-3">
+                      <div class="min-w-0">
+                        <p class="text-sm font-semibold text-ink truncate">Usman Tariq</p>
+                        <p class="text-xs text-muted">Morning Gym · Absent today</p>
+                      </div>
+                      <span class="text-xs font-semibold text-red-700 whitespace-nowrap shrink-0">
+                        Absent Alert
+                      </span>
+                    </div>
+                  </div>
+
+                  <div class="mt-2 rounded-xl bg-whatsapp-soft p-3.5 text-xs leading-relaxed text-ink">
+                    <p class="font-semibold text-whatsapp">Pre-filled WhatsApp Reminder</p>
+                    <p class="mt-1">
+                      “Assalam-o-Alaikum! Reminder from Al-Noor Science Academy: Monthly fee of Rs.
+                      3,500 for Ayesha Siddiqui is due. Please pay via EasyPaisa 0300-1234567 or at
+                      the desk.”
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Key Benefits (Editorial Asymmetric Bento Grid) -->
+          <section id="features" class="border-t border-line bg-surface">
+            <div class="max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-20">
+              <div class="max-w-2xl">
+                <h2 class="font-display text-2xl sm:text-3xl font-bold tracking-tight text-ink" style="text-wrap: balance">
+                  Everything a small academy needs, nothing complicated.
+                </h2>
+                <p class="mt-2.5 text-sm sm:text-base text-muted">
+                  Designed specifically for local workflows across Lahore, Karachi, Islamabad, and
+                  online Quran teachers serving families worldwide.
+                </p>
+              </div>
+
+              <div class="mt-10 grid grid-cols-1 md:grid-cols-12 gap-4">
+                <article class="md:col-span-7 bg-canvas border border-line rounded-2xl p-6 sm:p-7">
+                  <p class="font-mono text-xs font-medium text-emeraldbrand">01</p>
+                  <h3 class="mt-3 font-display text-xl font-bold text-ink">
+                    1-Click WhatsApp Reminders &amp; Receipts
+                  </h3>
+                  <p class="mt-2 text-sm leading-relaxed text-muted max-w-lg">
+                    Type a Pakistani mobile number like <span class="font-mono text-ink">03001234567</span>
+                    and EduFee PK automatically formats it to <span class="font-mono text-ink">923001234567</span>.
+                    Mark a student Paid and send a clean digital receipt in one tap — with zero monthly
+                    WhatsApp API fees.
+                  </p>
+                </article>
+
+                <article class="md:col-span-5 bg-canvas border border-line rounded-2xl p-6 sm:p-7">
+                  <p class="font-mono text-xs font-medium text-emeraldbrand">02</p>
+                  <h3 class="mt-3 font-display text-xl font-bold text-ink">
+                    Daily Attendance &amp; Absent Alerts
+                  </h3>
+                  <p class="mt-2 text-sm leading-relaxed text-muted">
+                    Toggle Present or Absent for each student right from your phone and send a polite
+                    absent notification to parents in one tap.
+                  </p>
+                </article>
+
+                <article class="md:col-span-5 bg-canvas border border-line rounded-2xl p-6 sm:p-7">
+                  <p class="font-mono text-xs font-medium text-emeraldbrand">03</p>
+                  <h3 class="mt-3 font-display text-xl font-bold text-ink">
+                    JazzCash, EasyPaisa &amp; Raast Ready
+                  </h3>
+                  <p class="mt-2 text-sm leading-relaxed text-muted">
+                    Save your account number once in Academy Settings. Every fee reminder automatically
+                    includes your payment instructions.
+                  </p>
+                </article>
+
+                <article class="md:col-span-7 bg-canvas border border-line rounded-2xl p-6 sm:p-7">
+                  <p class="font-mono text-xs font-medium text-emeraldbrand">04</p>
+                  <h3 class="mt-3 font-display text-xl font-bold text-ink">
+                    Works on Any Android, iPhone, or Laptop
+                  </h3>
+                  <p class="mt-2 text-sm leading-relaxed text-muted max-w-lg">
+                    No heavy download or Play Store search. Open EduFee PK in Chrome or Safari and tap
+                    “Add to Home Screen” to run it like a fast, lightweight mobile app.
+                  </p>
+                </article>
+              </div>
+            </div>
+          </section>
+
+          <!-- How It Works -->
+          <section id="how-it-works" class="border-t border-line bg-canvas">
+            <div class="max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-20">
+              <h2 class="font-display text-2xl sm:text-3xl font-bold tracking-tight text-ink">
+                Start tracking fees in three simple steps
+              </h2>
+
+              <div class="mt-10 grid grid-cols-1 md:grid-cols-3 gap-8 md:gap-10">
+                <div class="pt-5 border-t border-line">
+                  <p class="font-mono text-xs font-medium text-emeraldbrand">Step 01</p>
+                  <h3 class="mt-2 font-display text-lg font-bold text-ink">
+                    Create your trial in the AI chat
+                  </h3>
+                  <p class="mt-1.5 text-sm leading-relaxed text-muted">
+                    Share your academy name, WhatsApp number, and a password. Your login is generated
+                    instantly 24/7 — even late at night.
+                  </p>
+                </div>
+
+                <div class="pt-5 border-t border-line">
+                  <p class="font-mono text-xs font-medium text-emeraldbrand">Step 02</p>
+                  <h3 class="mt-2 font-display text-lg font-bold text-ink">
+                    Add students &amp; payment details
+                  </h3>
+                  <p class="mt-1.5 text-sm leading-relaxed text-muted">
+                    Enter your JazzCash, EasyPaisa, or Raast number once and add your students with
+                    their monthly PKR fee and due date.
+                  </p>
+                </div>
+
+                <div class="pt-5 border-t border-line">
+                  <p class="font-mono text-xs font-medium text-emeraldbrand">Step 03</p>
+                  <h3 class="mt-2 font-display text-lg font-bold text-ink">
+                    Remind, collect, and track daily
+                  </h3>
+                  <p class="mt-1.5 text-sm leading-relaxed text-muted">
+                    Tap to send WhatsApp fee reminders, issue digital receipts when paid, and alert
+                    parents immediately when a student is absent.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Pricing Section -->
+          <section id="pricing" class="border-t border-line bg-surface">
+            <div class="max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-24">
+              <div class="max-w-2xl">
+                <h2 class="font-display text-2xl sm:text-3xl font-bold tracking-tight text-ink">
+                  Simple PKR pricing with zero hidden fees
+                </h2>
+                <p class="mt-2 text-sm sm:text-base text-muted">
+                  Try EduFee PK free for 14 days before paying anything.
+                </p>
+              </div>
+
+              <div class="mt-10 grid grid-cols-1 md:grid-cols-2 gap-5 max-w-4xl">
+                <!-- Free Trial -->
+                <article class="bg-canvas border border-line rounded-2xl p-6 sm:p-8 flex flex-col justify-between">
+                  <div>
+                    <h3 class="font-display text-lg font-bold text-ink">14-Day Free Trial</h3>
+                    <p class="mt-3 flex items-baseline gap-1.5">
+                      <span class="font-display text-4xl font-bold tracking-tight text-ink tabular-nums">Rs. 0</span>
+                      <span class="text-sm text-muted">for 14 days</span>
+                    </p>
+                    <p class="mt-3 text-sm text-muted">
+                      Test the full workflow with real students on your smartphone.
+                    </p>
+
+                    <ul class="mt-6 pt-6 border-t border-line space-y-2.5 text-sm text-ink">
+                      <li>Up to 5 active students</li>
+                      <li>1-tap WhatsApp fee reminders &amp; receipts</li>
+                      <li>Daily Present / Absent toggle &amp; alerts</li>
+                      <li>Instant self-setup via 24/7 AI Assistant</li>
+                    </ul>
+                  </div>
+
+                  <button
+                    type="button"
+                    data-open-ai-trial
+                    class="mt-8 w-full min-h-[48px] rounded-xl border border-line bg-surface px-5 py-3 text-sm font-semibold text-ink hover:border-ink/30 transition"
+                  >
+                    Start Free Trial Now
+                  </button>
+                </article>
+
+                <!-- Pro Plan -->
+                <article class="bg-emeraldbrand text-white rounded-2xl p-6 sm:p-8 flex flex-col justify-between">
+                  <div>
+                    <h3 class="font-display text-lg font-bold">EduFee PK Pro</h3>
+                    <p class="mt-3 flex items-baseline gap-1.5">
+                      <span class="font-display text-4xl font-bold tracking-tight tabular-nums">Rs. 3,000</span>
+                      <span class="text-sm text-emerald-100/85">/ month</span>
+                    </p>
+                    <p class="mt-3 text-sm text-emerald-50/90">
+                      For growing tuition academies, Quran centers, and gyms.
+                    </p>
+
+                    <ul class="mt-6 pt-6 border-t border-white/15 space-y-2.5 text-sm text-emerald-50">
+                      <li>Unlimited students and batches</li>
+                      <li>Zero-cost WhatsApp reminders &amp; receipts</li>
+                      <li>Pay via JazzCash, EasyPaisa, or Raast</li>
+                      <li>Direct WhatsApp onboarding &amp; support</li>
+                    </ul>
+                  </div>
+
+                  <button
+                    type="button"
+                    data-open-ai-trial
+                    class="mt-8 w-full min-h-[48px] rounded-xl bg-white px-5 py-3 text-sm font-semibold text-emeraldbrand hover:bg-emerald-50 transition"
+                  >
+                    Start With 14-Day Free Trial
+                  </button>
+                </article>
+              </div>
+            </div>
+          </section>
+        </main>
+
+        <!-- Quiet Footer -->
+        <footer class="border-t border-line bg-canvas pb-20 sm:pb-6">
+          <div class="max-w-6xl mx-auto px-4 sm:px-6 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-muted">
+            <span class="font-display font-bold text-ink">EduFee PK</span>
+            <div class="flex flex-wrap items-center justify-center gap-5">
+              <a href="#features" class="hover:text-ink transition-colors">Features</a>
+              <a href="#pricing" class="hover:text-ink transition-colors">Pricing</a>
+              <button type="button" data-goto-login class="hover:text-ink transition-colors">Login</button>
+              <button type="button" data-open-ai-chat class="hover:text-emeraldbrand transition-colors font-medium">
+                24/7 AI Assistant
+              </button>
+            </div>
+          </div>
+        </footer>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- VIEW 2: LOGIN (NO PUBLIC SIGNUP FORM)                                 -->
+    <!-- ===================================================================== -->
+    <main id="view-login" class="hidden">
+      <div class="min-h-screen flex flex-col lg:grid lg:grid-cols-12">
+      <!-- Desktop Brand & Context Panel -->
+      <section class="hidden lg:flex lg:col-span-6 xl:col-span-7 bg-emeraldbrand text-white p-12 xl:p-16 flex-col justify-between">
+        <div>
+          <span class="font-display text-xl font-bold tracking-tight">EduFee PK</span>
+        </div>
+
+        <div class="max-w-lg">
+          <h1 class="font-display text-4xl xl:text-5xl font-bold leading-tight tracking-tight" style="text-wrap: balance">
+            Monthly fees and attendance, managed in seconds.
+          </h1>
+          <p class="mt-5 text-base leading-relaxed text-emerald-50/90">
+            Built for Pakistani tuition academies, online Quran teachers, and gyms. Track paid and
+            unpaid students in PKR and send formatted WhatsApp reminders and receipts with one tap.
+          </p>
+
+          <dl class="mt-10 pt-8 border-t border-white/15 grid grid-cols-3 gap-6">
+            <div>
+              <dt class="text-xs text-emerald-100/80">Reminders</dt>
+              <dd class="mt-1 font-display text-lg font-semibold tabular-nums">1-Tap</dd>
+            </div>
+            <div>
+              <dt class="text-xs text-emerald-100/80">WhatsApp API</dt>
+              <dd class="mt-1 font-display text-lg font-semibold tabular-nums">0 PKR</dd>
+            </div>
+            <div>
+              <dt class="text-xs text-emerald-100/80">Free Trial</dt>
+              <dd class="mt-1 font-display text-lg font-semibold tabular-nums">14 Days</dd>
+            </div>
+          </dl>
+        </div>
+
+        <p class="text-xs text-emerald-100/75">
+          Private owner access · Student records stay strictly isolated to your academy
+        </p>
+      </section>
+
+      <!-- Login Form Column -->
+      <section class="flex-1 lg:col-span-6 xl:col-span-5 flex items-center justify-center p-5 sm:p-10">
+        <div class="w-full max-w-md">
+          <div class="mb-5 flex items-center justify-between gap-4">
+            <button
+              type="button"
+              data-goto-landing
+              class="min-h-[40px] pr-3 rounded-lg text-xs font-medium text-muted hover:text-ink transition-colors inline-flex items-center gap-1.5"
+            >
+              <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M19 12H5m6 6-6-6 6-6" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+              <span>Back to Home</span>
+            </button>
+            <button
+              type="button"
+              data-pwa-install-btn
+              class="hidden min-h-[40px] px-3 py-1.5 rounded-lg text-xs font-medium text-emeraldbrand bg-emeraldbrand-soft hover:bg-emerald-100 transition-colors whitespace-nowrap shrink-0"
+            >
+              Install App
+            </button>
+          </div>
+
+          <div class="lg:hidden mb-6 flex items-center justify-between gap-4">
+            <span class="font-display text-xl font-bold tracking-tight text-emeraldbrand whitespace-nowrap">EduFee PK</span>
+          </div>
+
+          <div class="bg-surface border border-line rounded-2xl p-6 sm:p-8">
+            <h2 class="font-display text-2xl font-bold tracking-tight text-ink">
+              Sign in to your academy
+            </h2>
+            <p class="mt-1.5 text-sm text-muted">
+              Enter the email and password issued for your EduFee PK account.
+            </p>
+
+            <!-- Unconfigured Supabase Keys Notice (shown automatically until keys are pasted in app.js) -->
+            <div
+              id="config-notice"
+              class="hidden mt-5 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs leading-relaxed text-amber-900"
+              role="alert"
+            >
+              <p class="font-semibold">Supabase setup required</p>
+              <p class="mt-1">
+                Open <code class="font-mono text-[11px] font-medium">app.js</code> and paste your
+                <code class="font-mono text-[11px] font-medium">SUPABASE_URL</code> and
+                <code class="font-mono text-[11px] font-medium">SUPABASE_ANON_KEY</code> at the top
+                of the file to enable sign-in.
+              </p>
+            </div>
+
+            <!-- Inline Auth Error -->
+            <div
+              id="login-error"
+              class="hidden mt-5 rounded-xl border border-red-200 bg-red-50 px-3.5 py-3 text-sm text-red-800"
+              role="alert"
+            ></div>
+
+            <form id="login-form" class="mt-6 space-y-4" novalidate>
+              <div>
+                <label for="login-email" class="block text-sm font-medium text-ink mb-1.5">
+                  Email address
+                </label>
+                <input
+                  id="login-email"
+                  name="email"
+                  type="email"
+                  autocomplete="email"
+                  required
+                  placeholder="owner@youracademy.pk"
+                  class="w-full min-h-[46px] rounded-xl border border-line bg-white px-3.5 py-2.5 text-sm text-ink placeholder:text-muted/60 focus:border-emeraldbrand focus:outline-none focus:ring-2 focus:ring-emeraldbrand/20 transition"
+                />
+              </div>
+
+              <div>
+                <label for="login-password" class="block text-sm font-medium text-ink mb-1.5">
+                  Password
+                </label>
+                <div class="relative">
+                  <input
+                    id="login-password"
+                    name="password"
+                    type="password"
+                    autocomplete="current-password"
+                    required
+                    placeholder="Enter your password"
+                    class="w-full min-h-[46px] rounded-xl border border-line bg-white pl-3.5 pr-16 py-2.5 text-sm text-ink placeholder:text-muted/60 focus:border-emeraldbrand focus:outline-none focus:ring-2 focus:ring-emeraldbrand/20 transition"
+                  />
+                  <button
+                    type="button"
+                    id="toggle-password-btn"
+                    class="absolute right-1.5 top-1/2 -translate-y-1/2 min-h-[36px] px-2.5 rounded-lg text-xs font-medium text-muted hover:text-ink hover:bg-canvas transition-colors"
+                    aria-label="Show password"
+                  >
+                    Show
+                  </button>
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                id="login-submit-btn"
+                class="w-full min-h-[48px] rounded-xl bg-emeraldbrand px-5 py-3 text-sm font-semibold text-white hover:bg-emeraldbrand-hover active:scale-[0.99] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emeraldbrand focus-visible:ring-offset-2 disabled:opacity-60 disabled:cursor-not-allowed"
+              >
+                Sign In
+              </button>
+            </form>
+
+            <div class="mt-6 pt-5 border-t border-line flex flex-col gap-2.5 text-xs text-muted">
+              <p>
+                New academy? Accounts are activated directly on WhatsApp to prevent unauthorized signups.
+              </p>
+              <a
+                id="login-support-wa-link"
+                href="https://wa.me/923000000000"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="inline-flex items-center gap-1.5 font-medium text-whatsapp hover:text-whatsapp-hover transition-colors w-fit min-h-[32px]"
+              >
+                <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5Z" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+                <span>Request an account on WhatsApp</span>
+              </a>
+            </div>
+          </div>
+
+          <div class="hidden lg:flex mt-5 justify-end">
+            <button
+              type="button"
+              data-pwa-install-btn
+              class="hidden min-h-[40px] px-3 py-1.5 rounded-lg text-xs font-medium text-muted hover:text-ink transition-colors"
+            >
+              Add EduFee PK to Home Screen
+            </button>
+          </div>
+        </div>
+      </section>
+      </div>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- VIEW 3: ONE-TIME ACADEMY PROFILE SETUP (IF ROW MISSING)               -->
+    <!-- ===================================================================== -->
+    <main id="view-setup" class="hidden min-h-screen flex items-center justify-center p-5 sm:p-8">
+      <div class="w-full max-w-md bg-surface border border-line rounded-2xl p-6 sm:p-8">
+        <span class="font-display text-sm font-bold text-emeraldbrand">EduFee PK</span>
+        <h1 class="mt-2 font-display text-2xl font-bold tracking-tight text-ink">
+          Finish academy setup
+        </h1>
+        <p class="mt-1.5 text-sm text-muted">
+          Add your academy details once so fee reminders and receipts include your name and payment info.
+        </p>
+
+        <div
+          id="setup-error"
+          class="hidden mt-4 rounded-xl border border-red-200 bg-red-50 px-3.5 py-3 text-sm text-red-800"
+          role="alert"
+        ></div>
+
+        <form id="setup-form" class="mt-6 space-y-4">
+          <div>
+            <label for="setup-academy-name" class="block text-sm font-medium text-ink mb-1.5">
+              Academy or Gym Name
+            </label>
+            <input
+              id="setup-academy-name"
+              type="text"
+              required
+              placeholder="e.g. Al-Noor Science Academy"
+              class="w-full min-h-[46px] rounded-xl border border-line bg-white px-3.5 py-2.5 text-sm text-ink placeholder:text-muted/60 focus:border-emeraldbrand focus:outline-none focus:ring-2 focus:ring-emeraldbrand/20"
+            />
+          </div>
+
+          <div>
+            <label for="setup-owner-phone" class="block text-sm font-medium text-ink mb-1.5">
+              Owner WhatsApp Number
+            </label>
+            <input
+              id="setup-owner-phone"
+              type="tel"
+              required
+              placeholder="03001234567"
+              class="w-full min-h-[46px] rounded-xl border border-line bg-white px-3.5 py-2.5 text-sm text-ink font-mono placeholder:text-muted/60 focus:border-emeraldbrand focus:outline-none focus:ring-2 focus:ring-emeraldbrand/20"
+            />
+          </div>
+
+          <div>
+            <label for="setup-payment-details" class="block text-sm font-medium text-ink mb-1.5">
+              Payment Details (JazzCash / EasyPaisa / Raast)
+            </label>
+            <textarea
+              id="setup-payment-details"
+              rows="2"
+              placeholder="EasyPaisa 0300-1234567 (Ahmed Khan)"
+              class="w-full rounded-xl border border-line bg-white px-3.5 py-2.5 text-sm text-ink placeholder:text-muted/60 focus:border-emeraldbrand focus:outline-none focus:ring-2 focus:ring-emeraldbrand/20"
+            ></textarea>
+          </div>
+
+          <div class="pt-1 flex flex-col gap-2.5">
+            <button
+              type="submit"
+              id="setup-submit-btn"
+              class="w-full min-h-[48px] rounded-xl bg-emeraldbrand px-5 py-3 text-sm font-semibold text-white hover:bg-emeraldbrand-hover transition"
+            >
+              Save &amp; Open Dashboard
+            </button>
+            <button
+              type="button"
+              data-signout-btn
+              class="w-full min-h-[44px] rounded-xl border border-line px-4 py-2 text-sm font-medium text-muted hover:text-ink hover:bg-canvas transition"
+            >
+              Sign Out
+            </button>
+          </div>
+        </form>
+      </div>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- VIEW 4: 14-DAY TRIAL EXPIRY SUBSCRIPTION LOCK SCREEN                  -->
+    <!-- ===================================================================== -->
+    <main id="view-locked" class="hidden min-h-screen flex items-center justify-center p-5 sm:p-8">
+      <div class="w-full max-w-lg bg-surface border border-line rounded-2xl p-6 sm:p-9">
+        <div
+          class="mb-5 h-12 w-12 rounded-2xl bg-amber-50 border border-amber-200 text-amber-700 flex items-center justify-center"
+          aria-hidden="true"
+        >
+          <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="4" y="11" width="16" height="10" rx="2" />
+            <path d="M8 11V7a4 4 0 0 1 8 0v4" stroke-linecap="round" />
+          </svg>
+        </div>
+
+        <p id="lock-academy-name" class="text-xs font-medium text-muted"></p>
+        <h1 class="mt-1 font-display text-2xl sm:text-3xl font-bold tracking-tight text-ink" style="text-wrap: balance">
+          Subscription Required
+        </h1>
+
+        <p id="lock-message" class="mt-4 text-sm sm:text-base leading-relaxed text-ink">
+          Your 14-day free trial has ended. To unlock your student records and continue sending
+          WhatsApp receipts, send Rs. 3,000/month via JazzCash / EasyPaisa / Raast to
+          03XX-XXXXXXX and send your screenshot on WhatsApp for instant activation.
+        </p>
+
+        <div class="mt-5 pt-4 border-t border-line flex items-center justify-between text-sm">
+          <span class="text-muted">Monthly plan</span>
+          <span class="font-display font-bold text-ink tabular-nums">Rs. 3,000 / month</span>
+        </div>
+        <div class="mt-2 flex items-center justify-between text-sm">
+          <span class="text-muted">Trial ended on</span>
+          <span id="lock-expired-date" class="font-medium text-ink tabular-nums"></span>
+        </div>
+
+        <div class="mt-7 flex flex-col gap-3">
+          <a
+            id="lock-whatsapp-link"
+            href="https://wa.me/923000000000"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="w-full min-h-[48px] rounded-xl bg-whatsapp px-5 py-3 text-sm font-semibold text-white hover:bg-whatsapp-hover transition flex items-center justify-center gap-2"
+          >
+            <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5Z" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <span>Send Screenshot on WhatsApp</span>
+          </a>
+
+          <div class="grid grid-cols-2 gap-3">
+            <button
+              type="button"
+              id="check-activation-btn"
+              class="min-h-[44px] rounded-xl border border-line bg-white px-4 py-2 text-sm font-medium text-ink hover:bg-canvas transition"
+            >
+              Refresh Status
+            </button>
+            <button
+              type="button"
+              data-signout-btn
+              class="min-h-[44px] rounded-xl border border-line bg-white px-4 py-2 text-sm font-medium text-muted hover:text-ink hover:bg-canvas transition"
+            >
+              Sign Out
+            </button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- VIEW 5: MAIN ACADEMY DASHBOARD                                        -->
+    <!-- ===================================================================== -->
+    <div id="view-dashboard" class="hidden min-h-screen flex flex-col">
+      <!-- Compact 3-Zone Sticky Top Header (<= 60px height) -->
+      <header class="sticky top-0 z-30 h-[60px] bg-surface/95 backdrop-blur-md border-b border-line">
+        <div class="max-w-6xl mx-auto h-full px-4 sm:px-6 flex items-center justify-between gap-4 sm:gap-8">
+          <!-- Zone 1: Brand Wordmark (single line) -->
+          <a
+            href="#top"
+            class="font-display text-lg font-bold tracking-tight text-emeraldbrand whitespace-nowrap shrink-0"
+          >
+            EduFee PK
+          </a>
+
+          <!-- Zone 2: Utility Controls -->
+          <nav class="flex items-center gap-1 sm:gap-5 text-sm font-medium text-muted" aria-label="Academy actions">
+            <button
+              type="button"
+              data-pwa-install-btn
+              class="hidden min-h-[44px] px-2 sm:px-1 text-emeraldbrand hover:text-emeraldbrand-hover transition-colors whitespace-nowrap shrink-0 flex items-center gap-1.5"
+              title="Install EduFee PK"
+            >
+              <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+              <span class="hidden sm:inline">Install App</span>
+            </button>
+
+            <button
+              type="button"
+              id="open-settings-btn"
+              class="min-h-[44px] min-w-[44px] sm:min-w-0 px-2 sm:px-1 text-muted hover:text-ink transition-colors whitespace-nowrap shrink-0 flex items-center justify-center gap-1.5"
+              aria-label="Academy Settings"
+              title="Academy Settings"
+            >
+              <svg class="h-5 w-5 sm:hidden shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+                <circle cx="12" cy="12" r="3" />
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+              <span class="hidden sm:inline hover:underline underline-offset-4">Settings</span>
+            </button>
+
+            <button
+              type="button"
+              data-signout-btn
+              class="min-h-[44px] min-w-[44px] sm:min-w-0 px-2 sm:px-1 text-muted hover:text-ink transition-colors whitespace-nowrap shrink-0 flex items-center justify-center"
+              aria-label="Sign Out"
+              title="Sign Out"
+            >
+              <svg class="h-5 w-5 sm:hidden shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+              <span class="hidden sm:inline hover:underline underline-offset-4">Sign Out</span>
+            </button>
+          </nav>
+
+          <!-- Zone 3: Single Primary Action -->
+          <button
+            type="button"
+            id="open-add-student-btn"
+            class="min-h-[40px] sm:min-h-[42px] px-3.5 sm:px-4 py-2 rounded-xl bg-emeraldbrand text-white text-sm font-semibold hover:bg-emeraldbrand-hover active:scale-[0.98] transition whitespace-nowrap shrink-0 flex items-center gap-1.5"
+          >
+            <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+              <path d="M12 5v14M5 12h14" stroke-linecap="round" />
+            </svg>
+            <span>Add Student</span>
+          </button>
+        </div>
+      </header>
+
+      <main id="top" class="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 pt-6 pb-16">
+        <!-- Academy Heading & Unboxed Metadata -->
+        <section class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+          <div class="min-w-0">
+            <h1 id="academy-name-heading" class="font-display text-2xl sm:text-3xl font-bold tracking-tight text-ink truncate">
+              Your Academy
+            </h1>
+            <p id="academy-meta-line" class="mt-1 text-sm text-muted flex flex-wrap items-center gap-x-2 gap-y-0.5"></p>
+          </div>
+
+          <button
+            type="button"
+            id="refresh-data-btn"
+            class="min-h-[40px] px-3 py-1.5 rounded-xl border border-line bg-surface text-xs font-medium text-muted hover:text-ink hover:bg-canvas transition whitespace-nowrap shrink-0 self-start sm:self-auto flex items-center gap-1.5"
+          >
+            <svg class="h-3.5 w-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 12a9 9 0 1 1-2.64-6.36M21 3v6h-6" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <span>Refresh</span>
+          </button>
+        </section>
+
+        <!-- Summary Metric Cards (3-column on sm+, stacked compactly on narrow phones) -->
+        <section class="mt-6 grid grid-cols-1 sm:grid-cols-3 gap-3.5 sm:gap-4" aria-label="Monthly fee summary">
+          <article class="bg-surface border border-line rounded-2xl p-5">
+            <p class="text-xs font-medium text-muted">Total Students</p>
+            <p id="stat-total-students" class="mt-2 font-display text-3xl font-bold tracking-tight text-ink tabular-nums">
+              0
+            </p>
+            <p id="stat-total-meta" class="mt-1.5 text-xs text-muted tabular-nums">
+              0 present today
+            </p>
+          </article>
+
+          <article class="bg-surface border border-line rounded-2xl p-5">
+            <p class="text-xs font-medium text-muted">Collected Fees (PKR)</p>
+            <p id="stat-collected-fees" class="mt-2 font-display text-3xl font-bold tracking-tight text-emeraldbrand tabular-nums">
+              Rs. 0
+            </p>
+            <p id="stat-collected-meta" class="mt-1.5 text-xs text-muted tabular-nums">
+              0 paid
+            </p>
+          </article>
+
+          <article class="bg-surface border border-line rounded-2xl p-5">
+            <p class="text-xs font-medium text-muted">Pending Fees (PKR)</p>
+            <p id="stat-pending-fees" class="mt-2 font-display text-3xl font-bold tracking-tight text-amber-700 tabular-nums">
+              Rs. 0
+            </p>
+            <p id="stat-pending-meta" class="mt-1.5 text-xs text-muted tabular-nums">
+              0 unpaid
+            </p>
+          </article>
+        </section>
+
+        <!-- Quiet Trial Limit Strip (shown only when unpaid trial is approaching/at limit) -->
+        <section
+          id="trial-notice-bar"
+          class="hidden mt-4 rounded-2xl border border-amber-200 bg-amber-50/80 px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+        >
+          <p id="trial-notice-text" class="text-sm text-amber-950"></p>
+          <a
+            id="trial-upgrade-wa-link"
+            href="https://wa.me/923000000000"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="min-h-[40px] px-4 py-2 rounded-xl bg-amber-700 text-white text-xs font-semibold hover:bg-amber-800 transition whitespace-nowrap shrink-0 flex items-center justify-center"
+          >
+            Upgrade Plan
+          </a>
+        </section>
+
+        <!-- Search & Filter Toolbar -->
+        <section class="mt-7 flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div class="relative flex-1 md:max-w-sm">
+            <svg
+              class="h-4 w-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              aria-hidden="true"
+            >
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-3.5-3.5" stroke-linecap="round" />
+            </svg>
+            <input
+              id="search-input"
+              type="search"
+              placeholder="Search student, batch, or phone..."
+              class="w-full min-h-[44px] rounded-xl border border-line bg-surface pl-10 pr-4 py-2 text-sm text-ink placeholder:text-muted/70 focus:border-emeraldbrand focus:outline-none focus:ring-2 focus:ring-emeraldbrand/20"
+            />
+          </div>
+
+          <div class="flex items-center gap-2.5 overflow-x-auto no-scrollbar pb-0.5">
+            <!-- Segmented Filter Buttons (interactive controls) -->
+            <div
+              id="filter-tabs"
+              class="inline-flex items-center gap-1 p-1 rounded-xl bg-line/60 shrink-0"
+              role="tablist"
+              aria-label="Filter students"
+            >
+              <button
+                type="button"
+                data-filter="all"
+                role="tab"
+                aria-selected="true"
+                class="filter-tab min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition bg-surface text-ink shadow-sm"
+              >
+                All
+              </button>
+              <button
+                type="button"
+                data-filter="unpaid"
+                role="tab"
+                aria-selected="false"
+                class="filter-tab min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition text-muted hover:text-ink"
+              >
+                Unpaid
+              </button>
+              <button
+                type="button"
+                data-filter="paid"
+                role="tab"
+                aria-selected="false"
+                class="filter-tab min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition text-muted hover:text-ink"
+              >
+                Paid
+              </button>
+              <button
+                type="button"
+                data-filter="absent"
+                role="tab"
+                aria-selected="false"
+                class="filter-tab min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition text-muted hover:text-ink"
+              >
+                Absent
+              </button>
+            </div>
+
+            <select
+              id="batch-filter"
+              aria-label="Filter by batch"
+              class="hidden min-h-[44px] rounded-xl border border-line bg-surface px-3 py-2 text-xs font-medium text-ink focus:border-emeraldbrand focus:outline-none focus:ring-2 focus:ring-emeraldbrand/20 shrink-0"
+            >
+              <option value="all">All batches</option>
+            </select>
+          </div>
+        </section>
+
+        <!-- Student Roster Grid -->
+        <section class="mt-5" aria-label="Student list">
+          <div id="students-grid" class="grid grid-cols-1 lg:grid-cols-2 gap-4"></div>
+
+          <!-- Empty State -->
+          <div
+            id="students-empty"
+            class="hidden bg-surface border border-line rounded-2xl p-8 sm:p-12 text-center"
+          >
+            <h2 id="empty-title" class="font-display text-lg font-semibold text-ink">
+              No students added yet
+            </h2>
+            <p id="empty-desc" class="mt-1.5 text-sm text-muted max-w-md mx-auto">
+              Add your first student with their parent WhatsApp number and monthly PKR fee to start sending 1-tap reminders.
+            </p>
+            <button
+              type="button"
+              id="empty-action-btn"
+              class="mt-5 min-h-[44px] px-5 py-2.5 rounded-xl bg-emeraldbrand text-white text-sm font-semibold hover:bg-emeraldbrand-hover transition"
+            >
+              Add First Student
+            </button>
+          </div>
+        </section>
+      </main>
+
+      <footer class="border-t border-line bg-surface/60">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-muted">
+          <span>EduFee PK · Fee &amp; attendance ledger</span>
+          <div class="flex items-center gap-4">
+            <button type="button" id="footer-settings-btn" class="hover:text-ink transition-colors">
+              Payment Settings
+            </button>
+            <button type="button" data-pwa-install-btn class="hidden hover:text-ink transition-colors">
+              Add to Home Screen
+            </button>
+          </div>
+        </div>
+      </footer>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 1: ADD / EDIT STUDENT                                           -->
+    <!-- ===================================================================== -->
+    <div
+      id="modal-student"
+      class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/45 backdrop-blur-[2px] p-0 sm:p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="student-modal-title"
+    >
+      <div class="sheet-enter w-full sm:max-w-lg bg-surface rounded-t-3xl sm:rounded-2xl max-h-[92vh] overflow-y-auto pb-safe">
+        <div class="sm:hidden w-10 h-1 rounded-full bg-line mx-auto mt-3"></div>
+        <div class="px-5 sm:px-6 pt-4 sm:pt-6 pb-4 border-b border-line flex items-center justify-between gap-4">
+          <h2 id="student-modal-title" class="font-display text-lg font-bold text-ink">
+            Add Student
+          </h2>
+          <button
+            type="button"
+            data-close-modal="modal-student"
+            class="min-h-[40px] min-w-[40px] rounded-xl text-muted hover:text-ink hover:bg-canvas flex items-center justify-center transition"
+            aria-label="Close"
+          >
+            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M18 6 6 18M6 6l12 12" stroke-linecap="round" />
+            </svg>
+          </button>
+        </div>
+
+        <form id="student-form" class="px-5 sm:px-6 py-5 space-y-4">
+          <input type="hidden" id="student-id" />
+
+          <div
+            id="student-form-error"
+            class="hidden rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-800"
+            role="alert"
+          ></div>
+
+          <div>
+            <label for="student-name" class="block text-sm font-medium text-ink mb-1.5">
+              Student Name
+            </label>
+            <input
+              id="student-name"
+              type="text"
+              required
+              placeholder="e.g. Ayesha Siddiqui"
+              class="w-full min-h-[46px] rounded-xl border border-line bg-white px-3.5 py-2.5 text-sm text-ink placeholder:text-muted/60 focus:border-emeraldbrand focus:outline-none focus:ring-2 focus:ring-emeraldbrand/20"
+            />
+          </div>
+
+          <div>
+            <label for="parent-whatsapp" class="block text-sm font-medium text-ink mb-1.5">
+              Parent WhatsApp Number
+            </label>
+            <input
+              id="parent-whatsapp"
+              type="tel"
+              required
+              placeholder="03001234567"
+              class="w-full min-h-[46px] rounded-xl border border-line bg-white px-3.5 py-2.5 text-sm font-mono text-ink placeholder:text-muted/60 focus:border-emeraldbrand focus:outline-none focus:ring-2 focus:ring-emeraldbrand/20"
+            />
+            <p id="whatsapp-preview" class="mt-1 text-xs text-muted">
+              Auto-formats Pakistani numbers (e.g. 03001234567 to 923001234567).
+            </p>
+          </div>
+
+          <div>
+            <label for="batch-name" class="block text-sm font-medium text-ink mb-1.5">
+              Batch / Class
+            </label>
+            <input
+              id="batch-name"
+              type="text"
+              required
+              placeholder="e.g. Matric Science, Nazra 5 PM, Morning Gym"
+              class="w-full min-h-[46px] rounded-xl border border-line bg-white px-3.5 py-2.5 text-sm text-ink placeholder:text-muted/60 focus:border-emeraldbrand focus:outline-none focus:ring-2 focus:ring-emeraldbrand/20"
+            />
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="monthly-fee-pkr" class="block text-sm font-medium text-ink mb-1.5">
+                Monthly Fee (PKR)
+              </label>
+              <input
+                id="monthly-fee-pkr"
+                type="number"
+                inputmode="numeric"
+                min="0"
+                step="50"
+                required
+                placeholder="3500"
+                class="w-full min-h-[46px] rounded-xl border border-line bg-white px-3.5 py-2.5 text-sm tabular-nums text-ink placeholder:text-muted/60 focus:border-emeraldbrand focus:outline-none focus:ring-2 focus:ring-emeraldbrand/20"
+              />
+            </div>
+
+            <div>
+              <label for="due-date" class="block text-sm font-medium text-ink mb-1.5">
+                Due Day (1–31)
+              </label>
+              <input
+                id="due-date"
+                type="number"
+                inputmode="numeric"
+                min="1"
+                max="31"
+                required
+                value="5"
+                class="w-full min-h-[46px] rounded-xl border border-line bg-white px-3.5 py-2.5 text-sm tabular-nums text-ink placeholder:text-muted/60 focus:border-emeraldbrand focus:outline-none focus:ring-2 focus:ring-emeraldbrand/20"
+              />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="fee-status" class="block text-sm font-medium text-ink mb-1.5">
+                Fee Status
+              </label>
+              <select
+                id="fee-status"
+                class="w-full min-h-[46px] rounded-xl border border-line bg-white px-3 py-2.5 text-sm text-ink focus:border-emeraldbrand focus:outline-none focus:ring-2 focus:ring-emeraldbrand/20"
+              >
+                <option value="Unpaid">Unpaid</option>
+                <option value="Paid">Paid</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="attendance-today" class="block text-sm font-medium text-ink mb-1.5">
+                Attendance Today
+              </label>
+              <select
+                id="attendance-today"
+                class="w-full min-h-[46px] rounded-xl border border-line bg-white px-3 py-2.5 text-sm text-ink focus:border-emeraldbrand focus:outline-none focus:ring-2 focus:ring-emeraldbrand/20"
+              >
+                <option value="Present">Present</option>
+                <option value="Absent">Absent</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="pt-2 flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5">
+            <button
+              type="button"
+              data-close-modal="modal-student"
+              class="min-h-[46px] px-5 py-2.5 rounded-xl border border-line bg-white text-sm font-medium text-ink hover:bg-canvas transition"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              id="student-submit-btn"
+              class="min-h-[46px] px-5 py-2.5 rounded-xl bg-emeraldbrand text-sm font-semibold text-white hover:bg-emeraldbrand-hover transition disabled:opacity-60"
+            >
+              Save Student
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 2: ACADEMY SETTINGS                                             -->
+    <!-- ===================================================================== -->
+    <div
+      id="modal-settings"
+      class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/45 backdrop-blur-[2px] p-0 sm:p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="settings-modal-title"
+    >
+      <div class="sheet-enter w-full sm:max-w-lg bg-surface rounded-t-3xl sm:rounded-2xl max-h-[92vh] overflow-y-auto pb-safe">
+        <div class="sm:hidden w-10 h-1 rounded-full bg-line mx-auto mt-3"></div>
+        <div class="px-5 sm:px-6 pt-4 sm:pt-6 pb-4 border-b border-line flex items-center justify-between gap-4">
+          <h2 id="settings-modal-title" class="font-display text-lg font-bold text-ink">
+            Academy Settings
+          </h2>
+          <button
+            type="button"
+            data-close-modal="modal-settings"
+            class="min-h-[40px] min-w-[40px] rounded-xl text-muted hover:text-ink hover:bg-canvas flex items-center justify-center transition"
+            aria-label="Close"
+          >
+            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M18 6 6 18M6 6l12 12" stroke-linecap="round" />
+            </svg>
+          </button>
+        </div>
+
+        <form id="settings-form" class="px-5 sm:px-6 py-5 space-y-4">
+          <div
+            id="settings-form-error"
+            class="hidden rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-800"
+            role="alert"
+          ></div>
+
+          <div>
+            <label for="settings-academy-name" class="block text-sm font-medium text-ink mb-1.5">
+              Academy / Institute / Gym Name
+            </label>
+            <input
+              id="settings-academy-name"
+              type="text"
+              required
+              class="w-full min-h-[46px] rounded-xl border border-line bg-white px-3.5 py-2.5 text-sm text-ink focus:border-emeraldbrand focus:outline-none focus:ring-2 focus:ring-emeraldbrand/20"
+            />
+          </div>
+
+          <div>
+            <label for="settings-owner-phone" class="block text-sm font-medium text-ink mb-1.5">
+              Owner Phone
+            </label>
+            <input
+              id="settings-owner-phone"
+              type="tel"
+              required
+              class="w-full min-h-[46px] rounded-xl border border-line bg-white px-3.5 py-2.5 text-sm font-mono text-ink focus:border-emeraldbrand focus:outline-none focus:ring-2 focus:ring-emeraldbrand/20"
+            />
+          </div>
+
+          <div>
+            <label for="settings-payment-details" class="block text-sm font-medium text-ink mb-1.5">
+              Payment Details (JazzCash / EasyPaisa / Raast)
+            </label>
+            <textarea
+              id="settings-payment-details"
+              rows="3"
+              placeholder="JazzCash / EasyPaisa: 0300-1234567 (Name) or Raast ID"
+              class="w-full rounded-xl border border-line bg-white px-3.5 py-2.5 text-sm text-ink placeholder:text-muted/60 focus:border-emeraldbrand focus:outline-none focus:ring-2 focus:ring-emeraldbrand/20"
+            ></textarea>
+            <p class="mt-1 text-xs text-muted">
+              This text is automatically inserted into your WhatsApp fee reminder messages.
+            </p>
+          </div>
+
+          <div class="pt-3 border-t border-line flex items-center justify-between text-xs text-muted">
+            <span>Current Plan</span>
+            <span id="settings-plan-summary" class="font-medium text-ink"></span>
+          </div>
+
+          <div class="pt-2 flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5">
+            <button
+              type="button"
+              data-close-modal="modal-settings"
+              class="min-h-[46px] px-5 py-2.5 rounded-xl border border-line bg-white text-sm font-medium text-ink hover:bg-canvas transition"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              id="settings-submit-btn"
+              class="min-h-[46px] px-5 py-2.5 rounded-xl bg-emeraldbrand text-sm font-semibold text-white hover:bg-emeraldbrand-hover transition disabled:opacity-60"
+            >
+              Save Changes
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 3: DIGITAL FEE RECEIPT READY (MARK PAID & SEND WHATSAPP)        -->
+    <!-- ===================================================================== -->
+    <div
+      id="modal-receipt"
+      class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/45 backdrop-blur-[2px] p-0 sm:p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="receipt-modal-title"
+    >
+      <div class="sheet-enter w-full sm:max-w-md bg-surface rounded-t-3xl sm:rounded-2xl max-h-[92vh] overflow-y-auto pb-safe">
+        <div class="sm:hidden w-10 h-1 rounded-full bg-line mx-auto mt-3"></div>
+        <div class="px-5 sm:px-6 pt-4 sm:pt-6 pb-4 border-b border-line flex items-center justify-between gap-4">
+          <h2 id="receipt-modal-title" class="font-display text-lg font-bold text-ink">
+            Fee Receipt Ready
+          </h2>
+          <button
+            type="button"
+            data-close-modal="modal-receipt"
+            class="min-h-[40px] min-w-[40px] rounded-xl text-muted hover:text-ink hover:bg-canvas flex items-center justify-center transition"
+            aria-label="Close"
+          >
+            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M18 6 6 18M6 6l12 12" stroke-linecap="round" />
+            </svg>
+          </button>
+        </div>
+
+        <div class="px-5 sm:px-6 py-5">
+          <p class="text-sm text-muted">
+            Marked as <strong class="font-semibold text-emeraldbrand">Paid</strong> in your records. Tap below to send the digital receipt to the parent on WhatsApp.
+          </p>
+
+          <pre
+            id="receipt-preview-text"
+            class="mt-4 rounded-xl border border-line bg-canvas p-4 text-xs sm:text-sm font-mono whitespace-pre-wrap leading-relaxed text-ink"
+          ></pre>
+
+          <div class="mt-5 flex flex-col gap-2.5">
+            <a
+              id="receipt-wa-link"
+              href="https://wa.me/"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="w-full min-h-[48px] rounded-xl bg-whatsapp px-5 py-3 text-sm font-semibold text-white hover:bg-whatsapp-hover transition flex items-center justify-center gap-2"
+            >
+              <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5Z" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+              <span>Open WhatsApp &amp; Send Receipt</span>
+            </a>
+
+            <div class="grid grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                id="copy-receipt-btn"
+                class="min-h-[44px] px-4 py-2 rounded-xl border border-line bg-white text-sm font-medium text-ink hover:bg-canvas transition"
+              >
+                Copy Text
+              </button>
+              <button
+                type="button"
+                data-close-modal="modal-receipt"
+                class="min-h-[44px] px-4 py-2 rounded-xl border border-line bg-white text-sm font-medium text-muted hover:text-ink hover:bg-canvas transition"
+              >
+                Done
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 4: FREE TRIAL 5-STUDENT LIMIT / UPGRADE ALERT                   -->
+    <!-- ===================================================================== -->
+    <div
+      id="modal-upgrade"
+      class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/45 backdrop-blur-[2px] p-0 sm:p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="upgrade-modal-title"
+    >
+      <div class="sheet-enter w-full sm:max-w-md bg-surface rounded-t-3xl sm:rounded-2xl p-6 pb-safe">
+        <div class="sm:hidden w-10 h-1 rounded-full bg-line mx-auto mb-4"></div>
+        <div
+          class="mb-4 h-11 w-11 rounded-2xl bg-amber-50 border border-amber-200 text-amber-700 flex items-center justify-center"
+          aria-hidden="true"
+        >
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 9v4m0 4h.01M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </div>
+        <h2 id="upgrade-modal-title" class="font-display text-xl font-bold text-ink">
+          Free trial student limit reached
+        </h2>
+        <p id="upgrade-modal-text" class="mt-2.5 text-sm leading-relaxed text-muted">
+          Your free trial allows up to 5 students. Upgrade to EduFee PK Pro (Rs. 3,000/month) via
+          JazzCash, EasyPaisa, or Raast to unlock unlimited students and keep sending WhatsApp receipts.
+        </p>
+
+        <div class="mt-6 flex flex-col gap-2.5">
+          <a
+            id="upgrade-modal-wa-link"
+            href="https://wa.me/923000000000"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="w-full min-h-[48px] rounded-xl bg-whatsapp px-5 py-3 text-sm font-semibold text-white hover:bg-whatsapp-hover transition flex items-center justify-center gap-2"
+          >
+            <span>Upgrade via WhatsApp</span>
+          </a>
+          <button
+            type="button"
+            data-close-modal="modal-upgrade"
+            class="w-full min-h-[44px] rounded-xl border border-line bg-white px-4 py-2 text-sm font-medium text-ink hover:bg-canvas transition"
+          >
+            Close
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 5: DELETE CONFIRMATION                                          -->
+    <!-- ===================================================================== -->
+    <div
+      id="modal-delete"
+      class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/45 backdrop-blur-[2px] p-0 sm:p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="delete-modal-title"
+    >
+      <div class="sheet-enter w-full sm:max-w-sm bg-surface rounded-t-3xl sm:rounded-2xl p-6 pb-safe">
+        <div class="sm:hidden w-10 h-1 rounded-full bg-line mx-auto mb-4"></div>
+        <h2 id="delete-modal-title" class="font-display text-lg font-bold text-ink">
+          Delete student?
+        </h2>
+        <p id="delete-modal-desc" class="mt-2 text-sm text-muted">
+          This will permanently remove the student from your records.
+        </p>
+        <div class="mt-6 grid grid-cols-2 gap-2.5">
+          <button
+            type="button"
+            data-close-modal="modal-delete"
+            class="min-h-[44px] rounded-xl border border-line bg-white px-4 py-2 text-sm font-medium text-ink hover:bg-canvas transition"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            id="confirm-delete-btn"
+            class="min-h-[44px] rounded-xl bg-red-700 px-4 py-2 text-sm font-semibold text-white hover:bg-red-800 transition"
+          >
+            Delete
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 6: iOS SAFARI INSTALL GUIDE                                     -->
+    <!-- ===================================================================== -->
+    <div
+      id="modal-ios-install"
+      class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/45 backdrop-blur-[2px] p-0 sm:p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="ios-modal-title"
+    >
+      <div class="sheet-enter w-full sm:max-w-sm bg-surface rounded-t-3xl sm:rounded-2xl p-6 pb-safe">
+        <div class="sm:hidden w-10 h-1 rounded-full bg-line mx-auto mb-4"></div>
+        <h2 id="ios-modal-title" class="font-display text-lg font-bold text-ink">
+          Add EduFee PK to Home Screen
+        </h2>
+        <ol class="mt-3 space-y-2.5 text-sm text-muted list-decimal list-inside">
+          <li>Tap the <strong class="text-ink">Share</strong> button in Safari's toolbar.</li>
+          <li>Scroll down and tap <strong class="text-ink">Add to Home Screen</strong>.</li>
+          <li>Tap <strong class="text-ink">Add</strong> to open EduFee PK like a mobile app.</li>
+        </ol>
+        <button
+          type="button"
+          data-close-modal="modal-ios-install"
+          class="mt-6 w-full min-h-[44px] rounded-xl bg-emeraldbrand text-sm font-semibold text-white hover:bg-emeraldbrand-hover transition"
+        >
+          Got it
+        </button>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- FLOATING 24/7 AI ASSISTANT & INSTANT TRIAL WIDGET                     -->
+    <!-- ===================================================================== -->
+    <button
+      type="button"
+      id="chat-fab"
+      class="hidden fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-40 min-h-[50px] px-4 sm:px-5 py-3 rounded-full bg-emeraldbrand text-white text-sm font-semibold shadow-lg hover:bg-emeraldbrand-hover active:scale-[0.98] transition flex items-center gap-2.5"
+      aria-label="Open 24/7 AI Assistant and Instant Trial"
+      aria-expanded="false"
+      aria-controls="chat-drawer"
+    >
+      <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+      <span class="whitespace-nowrap">AI Trial &amp; Help</span>
+    </button>
+
+    <aside
+      id="chat-drawer"
+      class="hidden fixed inset-x-0 bottom-0 sm:inset-x-auto sm:right-6 sm:bottom-6 z-50 w-full sm:w-[400px] h-[86vh] sm:h-[580px] max-h-[90vh] bg-surface border-t sm:border border-line rounded-t-3xl sm:rounded-2xl shadow-2xl flex flex-col overflow-hidden sheet-enter"
+      role="dialog"
+      aria-modal="false"
+      aria-labelledby="chat-drawer-title"
+    >
+      <!-- Header -->
+      <div class="px-4 sm:px-5 py-3.5 bg-emeraldbrand text-white flex items-center justify-between gap-3 shrink-0">
+        <div class="min-w-0">
+          <h2 id="chat-drawer-title" class="font-display text-sm sm:text-base font-bold truncate">
+            24/7 AI Assistant
+          </h2>
+          <p class="text-[11px] text-emerald-100/90 truncate">
+            English or Roman Urdu · Instant 14-day trial
+          </p>
+        </div>
+        <div class="flex items-center gap-1 shrink-0">
+          <button
+            type="button"
+            id="chat-reset-btn"
+            class="min-h-[38px] px-2.5 rounded-lg text-xs font-medium text-emerald-50 hover:bg-white/15 transition"
+            title="Start new conversation"
+          >
+            Reset
+          </button>
+          <button
+            type="button"
+            id="chat-close-btn"
+            class="min-h-[38px] min-w-[38px] rounded-lg text-white hover:bg-white/15 transition flex items-center justify-center"
+            aria-label="Close AI Assistant"
+          >
+            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M18 6 6 18M6 6l12 12" stroke-linecap="round" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Messages Feed -->
+      <div id="chat-messages" class="flex-1 overflow-y-auto px-4 py-4 space-y-3 bg-canvas/60"></div>
+
+      <!-- Quick Starter Prompts -->
+      <div id="chat-quick-prompts" class="px-4 pt-2.5 pb-1 bg-surface border-t border-line flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0">
+        <button
+          type="button"
+          data-quick-prompt="I want to start my 14-day free trial account."
+          class="min-h-[34px] px-3 py-1 rounded-lg border border-line bg-canvas text-xs font-medium text-ink hover:border-emeraldbrand hover:text-emeraldbrand transition whitespace-nowrap shrink-0"
+        >
+          Start free trial
+        </button>
+        <button
+          type="button"
+          data-quick-prompt="What is the pricing and how do I pay via JazzCash or EasyPaisa?"
+          class="min-h-[34px] px-3 py-1 rounded-lg border border-line bg-canvas text-xs font-medium text-ink hover:border-emeraldbrand hover:text-emeraldbrand transition whitespace-nowrap shrink-0"
+        >
+          Pricing &amp; payment
+        </button>
+        <button
+          type="button"
+          data-quick-prompt="Can I speak to the founder?"
+          class="min-h-[34px] px-3 py-1 rounded-lg border border-line bg-canvas text-xs font-medium text-ink hover:border-emeraldbrand hover:text-emeraldbrand transition whitespace-nowrap shrink-0"
+        >
+          Talk to founder
+        </button>
+      </div>
+
+      <!-- Composer Form -->
+      <form id="chat-form" class="p-3 bg-surface pb-safe flex items-center gap-2 shrink-0">
+        <input
+          id="chat-input"
+          type="text"
+          maxlength="1000"
+          autocomplete="off"
+          placeholder="Ask in English or Roman Urdu..."
+          class="flex-1 min-h-[44px] rounded-xl border border-line bg-white px-3.5 py-2 text-sm text-ink placeholder:text-muted/70 focus:border-emeraldbrand focus:outline-none focus:ring-2 focus:ring-emeraldbrand/20"
+        />
+        <button
+          type="submit"
+          id="chat-send-btn"
+          class="min-h-[44px] px-4 py-2 rounded-xl bg-emeraldbrand text-white text-sm font-semibold hover:bg-emeraldbrand-hover transition shrink-0 disabled:opacity-60 disabled:cursor-not-allowed"
+        >
+          Send
+        </button>
+      </form>
+    </aside>
+
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

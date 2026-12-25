@@ -1,0 +1,6 @@
+{
+  "name": "EduFee PK",
+  "description": "Mobile-first student fee, attendance, and WhatsApp reminder manager for Pakistani tuition academies, online Quran academies, and gyms.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
