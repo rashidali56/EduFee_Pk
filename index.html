@@ -230,7 +230,7 @@
                 <div class="mt-8 flex flex-col sm:flex-row sm:items-center gap-3">
                   <button
                     type="button"
-                    data-open-ai-trial
+                    data-goto-signup
                     class="min-h-[50px] px-6 py-3 rounded-xl bg-emeraldbrand text-white text-sm sm:text-base font-semibold hover:bg-emeraldbrand-hover active:scale-[0.99] transition whitespace-nowrap flex items-center justify-center gap-2"
                   >
                     <span>Start 14-Day Free Trial</span>
@@ -252,7 +252,7 @@
                   <span aria-hidden="true" class="text-line">·</span>
                   <span>No card required</span>
                   <span aria-hidden="true" class="text-line">·</span>
-                  <span>Setup in 30 seconds via AI chat</span>
+                  <span>Private password signup</span>
                 </p>
               </div>
 
@@ -386,11 +386,11 @@
                 <div class="pt-5 border-t border-line">
                   <p class="font-mono text-xs font-medium text-emeraldbrand">Step 01</p>
                   <h3 class="mt-2 font-display text-lg font-bold text-ink">
-                    Create your trial in the AI chat
+                    Create your private free trial
                   </h3>
                   <p class="mt-1.5 text-sm leading-relaxed text-muted">
-                    Share your academy name, WhatsApp number, and a password. Your login is generated
-                    instantly 24/7 — even late at night.
+                    Enter your academy name, email, WhatsApp number, and your own private password
+                    (or use our built-in strong password suggestion). Nobody else can see it.
                   </p>
                 </div>
 
@@ -448,13 +448,13 @@
                       <li>Up to 5 active students</li>
                       <li>1-tap WhatsApp fee reminders &amp; receipts</li>
                       <li>Daily Present / Absent toggle &amp; alerts</li>
-                      <li>Instant self-setup via 24/7 AI Assistant</li>
+                      <li>Instant private signup (no passwords in chat)</li>
                     </ul>
                   </div>
 
                   <button
                     type="button"
-                    data-open-ai-trial
+                    data-goto-signup
                     class="mt-8 w-full min-h-[48px] rounded-xl border border-line bg-surface px-5 py-3 text-sm font-semibold text-ink hover:border-ink/30 transition"
                   >
                     Start Free Trial Now
@@ -483,7 +483,7 @@
 
                   <button
                     type="button"
-                    data-open-ai-trial
+                    data-goto-signup
                     class="mt-8 w-full min-h-[48px] rounded-xl bg-white px-5 py-3 text-sm font-semibold text-emeraldbrand hover:bg-emerald-50 transition"
                   >
                     Start With 14-Day Free Trial
@@ -512,7 +512,7 @@
     </div>
 
     <!-- ===================================================================== -->
-    <!-- VIEW 2: LOGIN (NO PUBLIC SIGNUP FORM)                                 -->
+    <!-- VIEW 2: LOGIN                                                         -->
     <!-- ===================================================================== -->
     <main id="view-login" class="hidden">
       <div class="min-h-screen flex flex-col lg:grid lg:grid-cols-12">
@@ -584,7 +584,7 @@
               Sign in to your academy
             </h2>
             <p class="mt-1.5 text-sm text-muted">
-              Enter the email and password issued for your EduFee PK account.
+              Enter your email and private password to open your dashboard.
             </p>
 
             <!-- Unconfigured Supabase Keys Notice (shown automatically until keys are pasted in app.js) -->
@@ -626,9 +626,18 @@
               </div>
 
               <div>
-                <label for="login-password" class="block text-sm font-medium text-ink mb-1.5">
-                  Password
-                </label>
+                <div class="flex items-center justify-between gap-2 mb-1.5">
+                  <label for="login-password" class="block text-sm font-medium text-ink">
+                    Password
+                  </label>
+                  <button
+                    type="button"
+                    data-goto-forgot
+                    class="text-xs font-medium text-emeraldbrand hover:underline underline-offset-4 transition-colors"
+                  >
+                    Forgot password?
+                  </button>
+                </div>
                 <div class="relative">
                   <input
                     id="login-password"
@@ -641,7 +650,7 @@
                   />
                   <button
                     type="button"
-                    id="toggle-password-btn"
+                    data-toggle-password="login-password"
                     class="absolute right-1.5 top-1/2 -translate-y-1/2 min-h-[36px] px-2.5 rounded-lg text-xs font-medium text-muted hover:text-ink hover:bg-canvas transition-colors"
                     aria-label="Show password"
                   >
@@ -659,10 +668,17 @@
               </button>
             </form>
 
-            <div class="mt-6 pt-5 border-t border-line flex flex-col gap-2.5 text-xs text-muted">
-              <p>
-                New academy? Accounts are activated directly on WhatsApp to prevent unauthorized signups.
-              </p>
+            <div class="mt-6 pt-5 border-t border-line flex flex-col gap-3 text-xs text-muted">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span>New academy owner?</span>
+                <button
+                  type="button"
+                  data-goto-signup
+                  class="font-semibold text-emeraldbrand hover:underline underline-offset-4 transition-colors"
+                >
+                  Start 14-day free trial
+                </button>
+              </div>
               <a
                 id="login-support-wa-link"
                 href="https://wa.me/923000000000"
@@ -673,7 +689,7 @@
                 <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5Z" stroke-linecap="round" stroke-linejoin="round" />
                 </svg>
-                <span>Request an account on WhatsApp</span>
+                <span>Need help? Contact on WhatsApp</span>
               </a>
             </div>
           </div>
@@ -689,6 +705,409 @@
           </div>
         </div>
       </section>
+      </div>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- VIEW 2B: PRIVATE 14-DAY FREE TRIAL SIGNUP (NO AI INVOLVED)            -->
+    <!-- ===================================================================== -->
+    <main id="view-signup" class="hidden">
+      <div class="min-h-screen flex flex-col lg:grid lg:grid-cols-12">
+        <!-- Desktop Privacy & Trial Context Panel -->
+        <section class="hidden lg:flex lg:col-span-5 xl:col-span-6 bg-emeraldbrand text-white p-12 xl:p-16 flex-col justify-between">
+          <div>
+            <span class="font-display text-xl font-bold tracking-tight">EduFee PK</span>
+          </div>
+
+          <div class="max-w-lg">
+            <h1 class="font-display text-4xl font-bold leading-tight tracking-tight" style="text-wrap: balance">
+              Start your 14-day free trial privately.
+            </h1>
+            <p class="mt-5 text-base leading-relaxed text-emerald-50/90">
+              Your password goes directly to encrypted authentication — it is never shared with the
+              AI Assistant and nobody else can see it.
+            </p>
+
+            <ul class="mt-8 pt-7 border-t border-white/15 space-y-3 text-sm text-emerald-50">
+              <li>14 days free with up to 5 active students</li>
+              <li>Built-in strong password suggestion with 1-tap copy</li>
+              <li>Self-service Forgot Password reset sent to your email</li>
+              <li>Strict academy isolation powered by Row Level Security</li>
+            </ul>
+          </div>
+
+          <p class="text-xs text-emerald-100/75">
+            No credit card required · Cancel or upgrade anytime
+          </p>
+        </section>
+
+        <!-- Private Signup Form Column -->
+        <section class="flex-1 lg:col-span-7 xl:col-span-6 flex items-center justify-center p-5 sm:p-10">
+          <div class="w-full max-w-md">
+            <div class="mb-5 flex items-center justify-between gap-4">
+              <button
+                type="button"
+                data-goto-landing
+                class="min-h-[40px] pr-3 rounded-lg text-xs font-medium text-muted hover:text-ink transition-colors inline-flex items-center gap-1.5"
+              >
+                <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path d="M19 12H5m6 6-6-6 6-6" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+                <span>Back to Home</span>
+              </button>
+              <button
+                type="button"
+                data-goto-login
+                class="min-h-[40px] px-3 rounded-lg text-xs font-semibold text-emeraldbrand hover:underline underline-offset-4 transition-colors"
+              >
+                Already have an account?
+              </button>
+            </div>
+
+            <div class="lg:hidden mb-5">
+              <span class="font-display text-xl font-bold tracking-tight text-emeraldbrand">EduFee PK</span>
+            </div>
+
+            <div class="bg-surface border border-line rounded-2xl p-6 sm:p-8">
+              <h2 class="font-display text-2xl font-bold tracking-tight text-ink">
+                Create your free trial
+              </h2>
+              <p class="mt-1.5 text-sm text-muted">
+                Enter your details below. Your password stays strictly private to you.
+              </p>
+
+              <div
+                id="signup-error"
+                class="hidden mt-5 rounded-xl border border-red-200 bg-red-50 px-3.5 py-3 text-sm text-red-800"
+                role="alert"
+              ></div>
+
+              <form id="signup-form" class="mt-6 space-y-4" novalidate>
+                <div>
+                  <label for="signup-academy-name" class="block text-sm font-medium text-ink mb-1.5">
+                    Academy, Quran Center, or Gym Name
+                  </label>
+                  <input
+                    id="signup-academy-name"
+                    type="text"
+                    required
+                    maxlength="100"
+                    placeholder="e.g. Al-Noor Science Academy"
+                    class="w-full min-h-[46px] rounded-xl border border-line bg-white px-3.5 py-2.5 text-sm text-ink placeholder:text-muted/60 focus:border-emeraldbrand focus:outline-none focus:ring-2 focus:ring-emeraldbrand/20 transition"
+                  />
+                </div>
+
+                <div>
+                  <label for="signup-email" class="block text-sm font-medium text-ink mb-1.5">
+                    Email address
+                  </label>
+                  <input
+                    id="signup-email"
+                    type="email"
+                    autocomplete="email"
+                    required
+                    placeholder="you@gmail.com"
+                    class="w-full min-h-[46px] rounded-xl border border-line bg-white px-3.5 py-2.5 text-sm text-ink placeholder:text-muted/60 focus:border-emeraldbrand focus:outline-none focus:ring-2 focus:ring-emeraldbrand/20 transition"
+                  />
+                  <p class="mt-1 text-xs text-muted">
+                    Use a real email so you can receive a password reset link if you ever forget it.
+                  </p>
+                </div>
+
+                <div>
+                  <label for="signup-whatsapp" class="block text-sm font-medium text-ink mb-1.5">
+                    Your WhatsApp Number
+                  </label>
+                  <input
+                    id="signup-whatsapp"
+                    type="tel"
+                    required
+                    placeholder="03001234567"
+                    class="w-full min-h-[46px] rounded-xl border border-line bg-white px-3.5 py-2.5 text-sm font-mono text-ink placeholder:text-muted/60 focus:border-emeraldbrand focus:outline-none focus:ring-2 focus:ring-emeraldbrand/20 transition"
+                  />
+                  <p id="signup-whatsapp-preview" class="mt-1 text-xs text-muted">
+                    Auto-formats Pakistani numbers (e.g. 03001234567 to 923001234567).
+                  </p>
+                </div>
+
+                <div>
+                  <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                    <label for="signup-password" class="block text-sm font-medium text-ink">
+                      Create Password
+                    </label>
+                    <div class="flex items-center gap-2">
+                      <button
+                        type="button"
+                        data-suggest-password="signup-password"
+                        data-suggest-confirm="signup-password-confirm"
+                        data-strength-prefix="signup-strength"
+                        class="text-xs font-semibold text-emeraldbrand hover:underline underline-offset-4 transition-colors"
+                      >
+                        Suggest strong password
+                      </button>
+                      <button
+                        type="button"
+                        data-copy-password="signup-password"
+                        class="hidden text-xs font-medium text-muted hover:text-ink transition-colors"
+                      >
+                        Copy
+                      </button>
+                    </div>
+                  </div>
+                  <div class="relative">
+                    <input
+                      id="signup-password"
+                      type="password"
+                      autocomplete="new-password"
+                      required
+                      minlength="8"
+                      maxlength="100"
+                      placeholder="At least 8 characters"
+                      class="w-full min-h-[46px] rounded-xl border border-line bg-white pl-3.5 pr-16 py-2.5 text-sm text-ink placeholder:text-muted/60 focus:border-emeraldbrand focus:outline-none focus:ring-2 focus:ring-emeraldbrand/20 transition"
+                    />
+                    <button
+                      type="button"
+                      data-toggle-password="signup-password"
+                      class="absolute right-1.5 top-1/2 -translate-y-1/2 min-h-[36px] px-2.5 rounded-lg text-xs font-medium text-muted hover:text-ink hover:bg-canvas transition-colors"
+                      aria-label="Show password"
+                    >
+                      Show
+                    </button>
+                  </div>
+                  <!-- Password Strength Indicator -->
+                  <div class="mt-2">
+                    <div class="h-1.5 w-full rounded-full bg-line overflow-hidden">
+                      <div id="signup-strength-bar" class="h-full w-0 rounded-full transition-all duration-200 bg-red-600"></div>
+                    </div>
+                    <p id="signup-strength-label" class="mt-1 text-xs text-muted">
+                      Use 8+ characters with uppercase, lowercase, numbers, and a symbol.
+                    </p>
+                  </div>
+                </div>
+
+                <div>
+                  <label for="signup-password-confirm" class="block text-sm font-medium text-ink mb-1.5">
+                    Confirm Password
+                  </label>
+                  <div class="relative">
+                    <input
+                      id="signup-password-confirm"
+                      type="password"
+                      autocomplete="new-password"
+                      required
+                      placeholder="Re-enter your password"
+                      class="w-full min-h-[46px] rounded-xl border border-line bg-white pl-3.5 pr-16 py-2.5 text-sm text-ink placeholder:text-muted/60 focus:border-emeraldbrand focus:outline-none focus:ring-2 focus:ring-emeraldbrand/20 transition"
+                    />
+                    <button
+                      type="button"
+                      data-toggle-password="signup-password-confirm"
+                      class="absolute right-1.5 top-1/2 -translate-y-1/2 min-h-[36px] px-2.5 rounded-lg text-xs font-medium text-muted hover:text-ink hover:bg-canvas transition-colors"
+                      aria-label="Show password"
+                    >
+                      Show
+                    </button>
+                  </div>
+                </div>
+
+                <button
+                  type="submit"
+                  id="signup-submit-btn"
+                  class="w-full min-h-[48px] rounded-xl bg-emeraldbrand px-5 py-3 text-sm font-semibold text-white hover:bg-emeraldbrand-hover active:scale-[0.99] transition disabled:opacity-60 disabled:cursor-not-allowed"
+                >
+                  Create Free Trial Account
+                </button>
+              </form>
+
+              <p class="mt-4 text-xs text-center text-muted">
+                Private &amp; encrypted · Password is never sent to AI chat.
+              </p>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- VIEW 2C: FORGOT PASSWORD (EMAIL RESET LINK)                           -->
+    <!-- ===================================================================== -->
+    <main id="view-forgot" class="hidden">
+      <div class="min-h-screen flex items-center justify-center p-5 sm:p-8">
+        <div class="w-full max-w-md">
+          <div class="mb-5">
+            <button
+              type="button"
+              data-goto-login
+              class="min-h-[40px] pr-3 rounded-lg text-xs font-medium text-muted hover:text-ink transition-colors inline-flex items-center gap-1.5"
+            >
+              <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M19 12H5m6 6-6-6 6-6" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+              <span>Back to Sign In</span>
+            </button>
+          </div>
+
+          <div class="bg-surface border border-line rounded-2xl p-6 sm:p-8">
+            <span class="font-display text-sm font-bold text-emeraldbrand">EduFee PK</span>
+            <h1 class="mt-2 font-display text-2xl font-bold tracking-tight text-ink">
+              Reset your password
+            </h1>
+            <p class="mt-1.5 text-sm text-muted">
+              Enter your account email and we will send a secure link to create a new password.
+            </p>
+
+            <div
+              id="forgot-error"
+              class="hidden mt-5 rounded-xl border border-red-200 bg-red-50 px-3.5 py-3 text-sm text-red-800"
+              role="alert"
+            ></div>
+
+            <div
+              id="forgot-success"
+              class="hidden mt-5 rounded-xl border border-emeraldbrand/25 bg-emeraldbrand-soft px-4 py-3.5 text-sm text-ink"
+              role="status"
+            >
+              <p class="font-semibold text-emeraldbrand">Reset link sent</p>
+              <p id="forgot-success-text" class="mt-1 text-xs leading-relaxed text-muted">
+                Check your email inbox (and Spam/Junk folder) for a password reset link. Open it to choose a new password.
+              </p>
+            </div>
+
+            <form id="forgot-form" class="mt-6 space-y-4" novalidate>
+              <div>
+                <label for="forgot-email" class="block text-sm font-medium text-ink mb-1.5">
+                  Account email address
+                </label>
+                <input
+                  id="forgot-email"
+                  type="email"
+                  autocomplete="email"
+                  required
+                  placeholder="you@gmail.com"
+                  class="w-full min-h-[46px] rounded-xl border border-line bg-white px-3.5 py-2.5 text-sm text-ink placeholder:text-muted/60 focus:border-emeraldbrand focus:outline-none focus:ring-2 focus:ring-emeraldbrand/20 transition"
+                />
+              </div>
+
+              <button
+                type="submit"
+                id="forgot-submit-btn"
+                class="w-full min-h-[48px] rounded-xl bg-emeraldbrand px-5 py-3 text-sm font-semibold text-white hover:bg-emeraldbrand-hover transition disabled:opacity-60"
+              >
+                Send Reset Link
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- VIEW 2D: SET NEW PASSWORD (AFTER CLICKING EMAIL RESET LINK)           -->
+    <!-- ===================================================================== -->
+    <main id="view-reset-password" class="hidden">
+      <div class="min-h-screen flex items-center justify-center p-5 sm:p-8">
+        <div class="w-full max-w-md bg-surface border border-line rounded-2xl p-6 sm:p-8">
+          <span class="font-display text-sm font-bold text-emeraldbrand">EduFee PK</span>
+          <h1 class="mt-2 font-display text-2xl font-bold tracking-tight text-ink">
+            Create a new password
+          </h1>
+          <p class="mt-1.5 text-sm text-muted">
+            Choose a strong private password for your academy account.
+          </p>
+
+          <div
+            id="reset-password-error"
+            class="hidden mt-5 rounded-xl border border-red-200 bg-red-50 px-3.5 py-3 text-sm text-red-800"
+            role="alert"
+          ></div>
+
+          <form id="reset-password-form" class="mt-6 space-y-4" novalidate>
+            <div>
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                <label for="reset-new-password" class="block text-sm font-medium text-ink">
+                  New Password
+                </label>
+                <div class="flex items-center gap-2">
+                  <button
+                    type="button"
+                    data-suggest-password="reset-new-password"
+                    data-suggest-confirm="reset-confirm-password"
+                    data-strength-prefix="reset-strength"
+                    class="text-xs font-semibold text-emeraldbrand hover:underline underline-offset-4 transition-colors"
+                  >
+                    Suggest strong password
+                  </button>
+                  <button
+                    type="button"
+                    data-copy-password="reset-new-password"
+                    class="hidden text-xs font-medium text-muted hover:text-ink transition-colors"
+                  >
+                    Copy
+                  </button>
+                </div>
+              </div>
+              <div class="relative">
+                <input
+                  id="reset-new-password"
+                  type="password"
+                  autocomplete="new-password"
+                  required
+                  minlength="8"
+                  maxlength="100"
+                  placeholder="At least 8 characters"
+                  class="w-full min-h-[46px] rounded-xl border border-line bg-white pl-3.5 pr-16 py-2.5 text-sm text-ink placeholder:text-muted/60 focus:border-emeraldbrand focus:outline-none focus:ring-2 focus:ring-emeraldbrand/20 transition"
+                />
+                <button
+                  type="button"
+                  data-toggle-password="reset-new-password"
+                  class="absolute right-1.5 top-1/2 -translate-y-1/2 min-h-[36px] px-2.5 rounded-lg text-xs font-medium text-muted hover:text-ink hover:bg-canvas transition-colors"
+                  aria-label="Show password"
+                >
+                  Show
+                </button>
+              </div>
+              <div class="mt-2">
+                <div class="h-1.5 w-full rounded-full bg-line overflow-hidden">
+                  <div id="reset-strength-bar" class="h-full w-0 rounded-full transition-all duration-200 bg-red-600"></div>
+                </div>
+                <p id="reset-strength-label" class="mt-1 text-xs text-muted">
+                  Use 8+ characters with uppercase, lowercase, numbers, and a symbol.
+                </p>
+              </div>
+            </div>
+
+            <div>
+              <label for="reset-confirm-password" class="block text-sm font-medium text-ink mb-1.5">
+                Confirm New Password
+              </label>
+              <div class="relative">
+                <input
+                  id="reset-confirm-password"
+                  type="password"
+                  autocomplete="new-password"
+                  required
+                  placeholder="Re-enter your new password"
+                  class="w-full min-h-[46px] rounded-xl border border-line bg-white pl-3.5 pr-16 py-2.5 text-sm text-ink placeholder:text-muted/60 focus:border-emeraldbrand focus:outline-none focus:ring-2 focus:ring-emeraldbrand/20 transition"
+                />
+                <button
+                  type="button"
+                  data-toggle-password="reset-confirm-password"
+                  class="absolute right-1.5 top-1/2 -translate-y-1/2 min-h-[36px] px-2.5 rounded-lg text-xs font-medium text-muted hover:text-ink hover:bg-canvas transition-colors"
+                  aria-label="Show password"
+                >
+                  Show
+                </button>
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              id="reset-password-submit-btn"
+              class="w-full min-h-[48px] rounded-xl bg-emeraldbrand px-5 py-3 text-sm font-semibold text-white hover:bg-emeraldbrand-hover transition disabled:opacity-60"
+            >
+              Save New Password
+            </button>
+          </form>
+        </div>
       </div>
     </main>
 
@@ -1358,6 +1777,106 @@
             </button>
           </div>
         </form>
+
+        <!-- Change Password Subsection -->
+        <div class="px-5 sm:px-6 pb-6 pt-5 border-t border-line">
+          <h3 class="font-display text-sm font-bold text-ink">Change Password</h3>
+          <p class="mt-0.5 text-xs text-muted">
+            Update your private login password anytime.
+          </p>
+
+          <form id="change-password-form" class="mt-4 space-y-3.5" novalidate>
+            <div
+              id="change-password-error"
+              class="hidden rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-800"
+              role="alert"
+            ></div>
+
+            <div>
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                <label for="settings-new-password" class="block text-xs font-medium text-ink">
+                  New Password
+                </label>
+                <div class="flex items-center gap-2">
+                  <button
+                    type="button"
+                    data-suggest-password="settings-new-password"
+                    data-suggest-confirm="settings-confirm-password"
+                    data-strength-prefix="settings-strength"
+                    class="text-xs font-semibold text-emeraldbrand hover:underline underline-offset-4 transition-colors"
+                  >
+                    Suggest strong password
+                  </button>
+                  <button
+                    type="button"
+                    data-copy-password="settings-new-password"
+                    class="hidden text-xs font-medium text-muted hover:text-ink transition-colors"
+                  >
+                    Copy
+                  </button>
+                </div>
+              </div>
+              <div class="relative">
+                <input
+                  id="settings-new-password"
+                  type="password"
+                  autocomplete="new-password"
+                  minlength="8"
+                  maxlength="100"
+                  placeholder="At least 8 characters"
+                  class="w-full min-h-[44px] rounded-xl border border-line bg-white pl-3.5 pr-16 py-2 text-sm text-ink placeholder:text-muted/60 focus:border-emeraldbrand focus:outline-none focus:ring-2 focus:ring-emeraldbrand/20"
+                />
+                <button
+                  type="button"
+                  data-toggle-password="settings-new-password"
+                  class="absolute right-1.5 top-1/2 -translate-y-1/2 min-h-[34px] px-2.5 rounded-lg text-xs font-medium text-muted hover:text-ink hover:bg-canvas transition-colors"
+                  aria-label="Show password"
+                >
+                  Show
+                </button>
+              </div>
+              <div class="mt-2">
+                <div class="h-1.5 w-full rounded-full bg-line overflow-hidden">
+                  <div id="settings-strength-bar" class="h-full w-0 rounded-full transition-all duration-200 bg-red-600"></div>
+                </div>
+                <p id="settings-strength-label" class="mt-1 text-xs text-muted">
+                  Use 8+ characters with mixed case, numbers, and a symbol.
+                </p>
+              </div>
+            </div>
+
+            <div>
+              <label for="settings-confirm-password" class="block text-xs font-medium text-ink mb-1.5">
+                Confirm New Password
+              </label>
+              <div class="relative">
+                <input
+                  id="settings-confirm-password"
+                  type="password"
+                  autocomplete="new-password"
+                  placeholder="Re-enter new password"
+                  class="w-full min-h-[44px] rounded-xl border border-line bg-white pl-3.5 pr-16 py-2 text-sm text-ink placeholder:text-muted/60 focus:border-emeraldbrand focus:outline-none focus:ring-2 focus:ring-emeraldbrand/20"
+                />
+                <button
+                  type="button"
+                  data-toggle-password="settings-confirm-password"
+                  class="absolute right-1.5 top-1/2 -translate-y-1/2 min-h-[34px] px-2.5 rounded-lg text-xs font-medium text-muted hover:text-ink hover:bg-canvas transition-colors"
+                  aria-label="Show password"
+                >
+                  Show
+                </button>
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              id="change-password-submit-btn"
+              class="w-full min-h-[44px] px-5 py-2 rounded-xl border border-emeraldbrand text-emeraldbrand text-sm font-semibold hover:bg-emeraldbrand-soft transition disabled:opacity-60"
+            >
+              Update Password
+            </button>
+          </form>
+        </div>
       </div>
     </div>
 
@@ -1581,7 +2100,7 @@
             24/7 AI Assistant
           </h2>
           <p class="text-[11px] text-emerald-100/90 truncate">
-            English or Roman Urdu · Instant 14-day trial
+            English or Roman Urdu · Passwords stay private
           </p>
         </div>
         <div class="flex items-center gap-1 shrink-0">

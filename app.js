@@ -30,7 +30,7 @@ const supabaseClient =
         auth: {
           persistSession: true,
           autoRefreshToken: true,
-          detectSessionInUrl: false,
+          detectSessionInUrl: true,
         },
       })
     : null;
@@ -52,7 +52,8 @@ const state = {
   isIOS: false,
   chatOpen: false,
   chatBusy: false,
-  chatHistory: [], // Array<{ role: 'user' | 'model', text: string, accountCreated?: object | null }>
+  chatHistory: [], // Array<{ role: 'user' | 'model', text: string, openSignup?: boolean }>
+  isPasswordRecovery: false,
 };
 
 // =============================================================================
@@ -208,7 +209,17 @@ function buildSupportUpgradeUrl(reasonText) {
 
 const $ = (id) => document.getElementById(id);
 
-const VIEWS = ['view-loading', 'view-landing', 'view-login', 'view-setup', 'view-locked', 'view-dashboard'];
+const VIEWS = [
+  'view-loading',
+  'view-landing',
+  'view-login',
+  'view-signup',
+  'view-forgot',
+  'view-reset-password',
+  'view-setup',
+  'view-locked',
+  'view-dashboard',
+];
 
 function showView(viewId) {
   for (const id of VIEWS) {
@@ -218,8 +229,12 @@ function showView(viewId) {
     }
   }
 
-  // Show the floating 24/7 AI Assistant button only on public views (Landing & Login)
-  const allowChat = viewId === 'view-landing' || viewId === 'view-login';
+  // Show the floating 24/7 AI Assistant button on public views
+  const allowChat =
+    viewId === 'view-landing' ||
+    viewId === 'view-login' ||
+    viewId === 'view-signup' ||
+    viewId === 'view-forgot';
   const fab = $('chat-fab');
   if (fab) {
     fab.classList.toggle('hidden', !allowChat || state.chatOpen);
@@ -306,6 +321,25 @@ async function bootstrap() {
     return;
   }
 
+  // Detect password recovery redirect links (both implicit hash and PKCE query params)
+  const urlIndicatesRecovery =
+    window.location.hash.includes('type=recovery') ||
+    window.location.search.includes('type=recovery');
+
+  supabaseClient.auth.onAuthStateChange((event, session) => {
+    if (event === 'PASSWORD_RECOVERY') {
+      state.isPasswordRecovery = true;
+      state.session = session || state.session;
+      showView('view-reset-password');
+    } else if (session) {
+      state.session = session;
+    }
+  });
+
+  if (urlIndicatesRecovery) {
+    state.isPasswordRecovery = true;
+  }
+
   try {
     const {
       data: { session },
@@ -314,6 +348,12 @@ async function bootstrap() {
 
     if (error) {
       throw error;
+    }
+
+    if (state.isPasswordRecovery) {
+      state.session = session;
+      showView('view-reset-password');
+      return;
     }
 
     if (!session) {
@@ -327,6 +367,386 @@ async function bootstrap() {
     console.error('Session initialization failed:', err);
     showInlineError('login-error', err?.message || 'Unable to connect to Supabase.');
     showView('view-login');
+  }
+}
+
+// =============================================================================
+// 6B. PASSWORD PRIVACY, STRENGTH METER & STRONG PASSWORD GENERATOR
+// =============================================================================
+
+function generateStrongPassword(length = 14) {
+  const upper = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+  const lower = 'abcdefghijkmnopqrstuvwxyz';
+  const digits = '23456789';
+  const symbols = '!@#$%&*?-_';
+  const all = upper + lower + digits + symbols;
+
+  const randomIndex = (max) => {
+    const arr = new Uint32Array(1);
+    const limit = Math.floor(0xffffffff / max) * max;
+    let val;
+    do {
+      window.crypto.getRandomValues(arr);
+      val = arr[0];
+    } while (val >= limit);
+    return val % max;
+  };
+
+  // Guarantee at least one character from each category
+  const chars = [
+    upper[randomIndex(upper.length)],
+    lower[randomIndex(lower.length)],
+    digits[randomIndex(digits.length)],
+    symbols[randomIndex(symbols.length)],
+  ];
+
+  for (let i = chars.length; i < length; i += 1) {
+    chars.push(all[randomIndex(all.length)]);
+  }
+
+  // Fisher-Yates shuffle
+  for (let i = chars.length - 1; i > 0; i -= 1) {
+    const j = randomIndex(i + 1);
+    [chars[i], chars[j]] = [chars[j], chars[i]];
+  }
+
+  return chars.join('');
+}
+
+function evaluatePasswordStrength(pwd) {
+  const value = String(pwd || '');
+  if (!value) {
+    return {
+      width: '0%',
+      barClass: 'bg-line',
+      label: 'Use 8+ characters with uppercase, lowercase, numbers, and a symbol.',
+      textClass: 'text-muted',
+    };
+  }
+
+  let score = 0;
+  if (value.length >= 8) score += 1;
+  if (value.length >= 12) score += 1;
+  if (/[a-z]/.test(value) && /[A-Z]/.test(value)) score += 1;
+  if (/\d/.test(value)) score += 1;
+  if (/[^A-Za-z0-9]/.test(value)) score += 1;
+
+  if (score <= 2 || value.length < 8) {
+    return {
+      width: '28%',
+      barClass: 'bg-red-600',
+      label: 'Weak — add more characters, numbers, or a symbol.',
+      textClass: 'text-red-700',
+    };
+  }
+  if (score === 3) {
+    return {
+      width: '55%',
+      barClass: 'bg-amber-600',
+      label: 'Fair — try mixing uppercase, numbers, and a symbol.',
+      textClass: 'text-amber-800',
+    };
+  }
+  if (score === 4) {
+    return {
+      width: '80%',
+      barClass: 'bg-emerald-600',
+      label: 'Strong password.',
+      textClass: 'text-emeraldbrand',
+    };
+  }
+  return {
+    width: '100%',
+    barClass: 'bg-emeraldbrand',
+    label: 'Very strong password.',
+    textClass: 'text-emeraldbrand font-medium',
+  };
+}
+
+function updateStrengthMeter(password, prefix) {
+  const bar = $(`${prefix}-bar`);
+  const label = $(`${prefix}-label`);
+  if (!bar || !label) return;
+  const info = evaluatePasswordStrength(password);
+  bar.style.width = info.width;
+  bar.className = `h-full rounded-full transition-all duration-200 ${info.barClass}`;
+  label.textContent = info.label;
+  label.className = `mt-1 text-xs ${info.textClass}`;
+}
+
+function updateCopyPasswordBtnVisibility(inputId, visible) {
+  document.querySelectorAll(`[data-copy-password="${inputId}"]`).forEach((btn) => {
+    btn.classList.toggle('hidden', !visible);
+  });
+}
+
+function resetPasswordMask(inputId) {
+  const input = $(inputId);
+  if (!input) return;
+  input.type = 'password';
+  document.querySelectorAll(`[data-toggle-password="${inputId}"]`).forEach((btn) => {
+    btn.textContent = 'Show';
+    btn.setAttribute('aria-label', 'Show password');
+  });
+}
+
+function updateSignupWhatsAppPreview(raw) {
+  const preview = $('signup-whatsapp-preview');
+  if (!preview) return;
+  const trimmed = String(raw || '').trim();
+  if (!trimmed) {
+    preview.textContent = 'Auto-formats Pakistani numbers (e.g. 03001234567 to 923001234567).';
+    preview.className = 'mt-1 text-xs text-muted';
+    return;
+  }
+  const formatted = formatPakistanWhatsApp(trimmed);
+  if (formatted) {
+    preview.textContent = `Valid WhatsApp number: +${formatted}`;
+    preview.className = 'mt-1 text-xs text-emeraldbrand font-medium';
+  } else {
+    preview.textContent = 'Enter a valid Pakistani WhatsApp number (e.g. 03001234567).';
+    preview.className = 'mt-1 text-xs text-red-700';
+  }
+}
+
+async function handleSignupSubmit(event) {
+  event.preventDefault();
+  showInlineError('signup-error', '');
+
+  const academyName = $('signup-academy-name').value.trim();
+  const email = $('signup-email').value.trim().toLowerCase();
+  const whatsappNumber = $('signup-whatsapp').value.trim();
+  const password = $('signup-password').value;
+  const confirmPassword = $('signup-password-confirm').value;
+
+  if (academyName.length < 2) {
+    showInlineError('signup-error', 'Please enter your academy, Quran center, or gym name.');
+    return;
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+    showInlineError(
+      'signup-error',
+      'Please enter a valid email address so you can reset your password if needed.'
+    );
+    return;
+  }
+  if (!formatPakistanWhatsApp(whatsappNumber)) {
+    showInlineError(
+      'signup-error',
+      'Please enter a valid Pakistani WhatsApp number (e.g. 03001234567).'
+    );
+    return;
+  }
+  if (password.length < 8) {
+    showInlineError('signup-error', 'Password must be at least 8 characters long.');
+    return;
+  }
+  if (password !== confirmPassword) {
+    showInlineError('signup-error', 'Passwords do not match. Please re-enter carefully.');
+    return;
+  }
+
+  const submitBtn = $('signup-submit-btn');
+  submitBtn.disabled = true;
+  submitBtn.textContent = 'Creating account...';
+
+  try {
+    const res = await fetch('/api/trial-signup', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        academyName,
+        email,
+        whatsappNumber,
+        password,
+      }),
+    });
+
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data?.error || `Could not create your trial account (HTTP ${res.status}).`);
+    }
+
+    // Clear password fields from the DOM immediately
+    $('signup-password').value = '';
+    $('signup-password-confirm').value = '';
+    resetPasswordMask('signup-password');
+    resetPasswordMask('signup-password-confirm');
+    updateCopyPasswordBtnVisibility('signup-password', false);
+    updateStrengthMeter('', 'signup-strength');
+
+    // Attempt automatic sign-in into the new 14-day free trial dashboard
+    if (supabaseClient) {
+      const { data: loginData, error: loginError } = await supabaseClient.auth.signInWithPassword({
+        email,
+        password,
+      });
+      if (!loginError && loginData?.session) {
+        state.session = loginData.session;
+        showToast('Your 14-day free trial is ready. Welcome to EduFee PK!');
+        await loadAcademyAndRoute();
+        return;
+      }
+    }
+
+    // Fallback: route to login with email pre-filled
+    const loginEmailInput = $('login-email');
+    if (loginEmailInput) loginEmailInput.value = email;
+    showView('view-login');
+    showToast('Account created! Please sign in with your password.');
+  } catch (err) {
+    showInlineError('signup-error', err?.message || 'Could not create your account right now.');
+  } finally {
+    submitBtn.disabled = false;
+    submitBtn.textContent = 'Create Free Trial Account';
+  }
+}
+
+async function handleForgotSubmit(event) {
+  event.preventDefault();
+  showInlineError('forgot-error', '');
+  $('forgot-success')?.classList.add('hidden');
+
+  if (!supabaseClient) {
+    showInlineError('forgot-error', 'Supabase is not configured yet.');
+    return;
+  }
+
+  const email = $('forgot-email').value.trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+    showInlineError('forgot-error', 'Please enter a valid account email address.');
+    return;
+  }
+
+  const submitBtn = $('forgot-submit-btn');
+  submitBtn.disabled = true;
+  submitBtn.textContent = 'Sending link...';
+
+  try {
+    const redirectTo = window.location.origin;
+    const { error } = await supabaseClient.auth.resetPasswordForEmail(email, { redirectTo });
+    if (error) throw error;
+
+    $('forgot-success-text').textContent =
+      `If an account exists for ${email}, a password reset link has been sent. Please check your inbox (and Spam/Junk folder).`;
+    $('forgot-success')?.classList.remove('hidden');
+    showToast('Password reset link requested.');
+  } catch (err) {
+    showInlineError(
+      'forgot-error',
+      err?.message || 'Could not send reset email right now. Please try again later.'
+    );
+  } finally {
+    submitBtn.disabled = false;
+    submitBtn.textContent = 'Send Reset Link';
+  }
+}
+
+async function handleResetPasswordSubmit(event) {
+  event.preventDefault();
+  showInlineError('reset-password-error', '');
+
+  if (!supabaseClient) {
+    showInlineError('reset-password-error', 'Supabase is not configured yet.');
+    return;
+  }
+
+  const newPassword = $('reset-new-password').value;
+  const confirmPassword = $('reset-confirm-password').value;
+
+  if (newPassword.length < 8) {
+    showInlineError('reset-password-error', 'New password must be at least 8 characters long.');
+    return;
+  }
+  if (newPassword !== confirmPassword) {
+    showInlineError('reset-password-error', 'Passwords do not match.');
+    return;
+  }
+
+  const submitBtn = $('reset-password-submit-btn');
+  submitBtn.disabled = true;
+  submitBtn.textContent = 'Saving...';
+
+  try {
+    const { error } = await supabaseClient.auth.updateUser({ password: newPassword });
+    if (error) throw error;
+
+    state.isPasswordRecovery = false;
+    $('reset-new-password').value = '';
+    $('reset-confirm-password').value = '';
+    resetPasswordMask('reset-new-password');
+    resetPasswordMask('reset-confirm-password');
+    updateCopyPasswordBtnVisibility('reset-new-password', false);
+    updateStrengthMeter('', 'reset-strength');
+
+    // Clean recovery hash/query from URL bar
+    window.history.replaceState({}, document.title, window.location.pathname);
+
+    showToast('Password updated successfully!');
+    const {
+      data: { session },
+    } = await supabaseClient.auth.getSession();
+    if (session) {
+      state.session = session;
+      await loadAcademyAndRoute();
+    } else {
+      showView('view-login');
+    }
+  } catch (err) {
+    showInlineError(
+      'reset-password-error',
+      err?.message || 'Reset link may have expired. Please request a new reset link.'
+    );
+  } finally {
+    submitBtn.disabled = false;
+    submitBtn.textContent = 'Save New Password';
+  }
+}
+
+async function handleChangePasswordSubmit(event) {
+  event.preventDefault();
+  showInlineError('change-password-error', '');
+
+  if (!supabaseClient) {
+    showInlineError('change-password-error', 'Supabase is not configured.');
+    return;
+  }
+
+  const newPassword = $('settings-new-password').value;
+  const confirmPassword = $('settings-confirm-password').value;
+
+  if (newPassword.length < 8) {
+    showInlineError('change-password-error', 'New password must be at least 8 characters long.');
+    return;
+  }
+  if (newPassword !== confirmPassword) {
+    showInlineError('change-password-error', 'Passwords do not match.');
+    return;
+  }
+
+  const submitBtn = $('change-password-submit-btn');
+  submitBtn.disabled = true;
+  submitBtn.textContent = 'Updating...';
+
+  try {
+    const { error } = await supabaseClient.auth.updateUser({ password: newPassword });
+    if (error) throw error;
+
+    $('settings-new-password').value = '';
+    $('settings-confirm-password').value = '';
+    resetPasswordMask('settings-new-password');
+    resetPasswordMask('settings-confirm-password');
+    updateCopyPasswordBtnVisibility('settings-new-password', false);
+    updateStrengthMeter('', 'settings-strength');
+    showToast('Password updated successfully.');
+  } catch (err) {
+    showInlineError(
+      'change-password-error',
+      err?.message || 'Could not update your password. Please try again.'
+    );
+  } finally {
+    submitBtn.disabled = false;
+    submitBtn.textContent = 'Update Password';
   }
 }
 
@@ -1148,9 +1568,16 @@ async function confirmDeleteStudent() {
 function openSettingsModal() {
   if (!state.academy) return;
   showInlineError('settings-form-error', '');
+  showInlineError('change-password-error', '');
   $('settings-academy-name').value = state.academy.academy_name || '';
   $('settings-owner-phone').value = state.academy.owner_phone || '';
   $('settings-payment-details').value = state.academy.payment_details || '';
+  $('settings-new-password').value = '';
+  $('settings-confirm-password').value = '';
+  resetPasswordMask('settings-new-password');
+  resetPasswordMask('settings-confirm-password');
+  updateCopyPasswordBtnVisibility('settings-new-password', false);
+  updateStrengthMeter('', 'settings-strength');
 
   if (state.academy.is_paid) {
     $('settings-plan-summary').textContent = 'Pro (Active · Unlimited students)';
@@ -1295,17 +1722,78 @@ function initConnectivityListener() {
 
 function bindEvents() {
   $('login-form')?.addEventListener('submit', handleLoginSubmit);
+  $('signup-form')?.addEventListener('submit', handleSignupSubmit);
+  $('forgot-form')?.addEventListener('submit', handleForgotSubmit);
+  $('reset-password-form')?.addEventListener('submit', handleResetPasswordSubmit);
+  $('change-password-form')?.addEventListener('submit', handleChangePasswordSubmit);
   $('setup-form')?.addEventListener('submit', handleSetupSubmit);
   $('student-form')?.addEventListener('submit', handleStudentFormSubmit);
   $('settings-form')?.addEventListener('submit', handleSettingsSubmit);
 
-  $('toggle-password-btn')?.addEventListener('click', () => {
-    const input = $('login-password');
-    const btn = $('toggle-password-btn');
-    const isHidden = input.type === 'password';
-    input.type = isHidden ? 'text' : 'password';
-    btn.textContent = isHidden ? 'Hide' : 'Show';
-    btn.setAttribute('aria-label', isHidden ? 'Hide password' : 'Show password');
+  // Reusable Show/Hide toggle for all password fields
+  document.querySelectorAll('[data-toggle-password]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const targetId = btn.dataset.togglePassword;
+      const input = $(targetId);
+      if (!input) return;
+      const isHidden = input.type === 'password';
+      input.type = isHidden ? 'text' : 'password';
+      btn.textContent = isHidden ? 'Hide' : 'Show';
+      btn.setAttribute('aria-label', isHidden ? 'Hide password' : 'Show password');
+    });
+  });
+
+  // Built-in strong password suggestion (stays masked until user taps Show or Copy)
+  document.querySelectorAll('[data-suggest-password]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const targetId = btn.dataset.suggestPassword;
+      const confirmId = btn.dataset.suggestConfirm;
+      const strengthPrefix = btn.dataset.strengthPrefix;
+      const input = $(targetId);
+      if (!input) return;
+
+      const suggested = generateStrongPassword(14);
+      input.value = suggested;
+      if (confirmId && $(confirmId)) {
+        $(confirmId).value = suggested;
+      }
+      if (strengthPrefix) {
+        updateStrengthMeter(suggested, strengthPrefix);
+      }
+      updateCopyPasswordBtnVisibility(targetId, true);
+      showToast('Strong password filled! Tap Copy or Show to save it safely.');
+    });
+  });
+
+  // Copy password helper
+  document.querySelectorAll('[data-copy-password]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const targetId = btn.dataset.copyPassword;
+      const input = $(targetId);
+      if (!input || !input.value) return;
+      try {
+        await navigator.clipboard.writeText(input.value);
+        showToast('Password copied to clipboard. Save it in a safe place.');
+      } catch {
+        showToast('Tap Show to view and copy your password manually.', 'warning');
+      }
+    });
+  });
+
+  // Live password strength meters
+  [
+    ['signup-password', 'signup-strength'],
+    ['reset-new-password', 'reset-strength'],
+    ['settings-new-password', 'settings-strength'],
+  ].forEach(([inputId, prefix]) => {
+    $(inputId)?.addEventListener('input', (event) => {
+      updateStrengthMeter(event.target.value, prefix);
+      updateCopyPasswordBtnVisibility(inputId, Boolean(event.target.value));
+    });
+  });
+
+  $('signup-whatsapp')?.addEventListener('input', (event) => {
+    updateSignupWhatsAppPreview(event.target.value);
   });
 
   document.querySelectorAll('[data-signout-btn]').forEach((btn) => {
@@ -1409,11 +1897,35 @@ function bindEvents() {
     }
   });
 
-  // Landing Page navigation & AI Onboarding Chat widget events
+  // Landing Page & Auth navigation events
   document.querySelectorAll('[data-goto-login]').forEach((btn) => {
     btn.addEventListener('click', () => {
       closeChatDrawer();
+      showInlineError('login-error', '');
       showView('view-login');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  });
+
+  document.querySelectorAll('[data-goto-signup]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      closeChatDrawer();
+      showInlineError('signup-error', '');
+      showView('view-signup');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  });
+
+  document.querySelectorAll('[data-goto-forgot]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      closeChatDrawer();
+      showInlineError('forgot-error', '');
+      $('forgot-success')?.classList.add('hidden');
+      const loginEmail = $('login-email')?.value.trim();
+      if (loginEmail && $('forgot-email') && !$('forgot-email').value.trim()) {
+        $('forgot-email').value = loginEmail;
+      }
+      showView('view-forgot');
       window.scrollTo({ top: 0, behavior: 'smooth' });
     });
   });
@@ -1431,10 +1943,9 @@ function bindEvents() {
 
   document.querySelectorAll('[data-open-ai-trial]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      openChatDrawer();
-      if (state.chatHistory.length <= 1 && !state.chatBusy) {
-        sendChatMessage('I want to start my 14-day free trial account.');
-      }
+      closeChatDrawer();
+      showView('view-signup');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     });
   });
 
@@ -1456,27 +1967,16 @@ function bindEvents() {
     sendChatMessage(btn.dataset.quickPrompt);
   });
 
-  $('chat-messages')?.addEventListener('click', async (event) => {
+  $('chat-messages')?.addEventListener('click', (event) => {
     const btn = event.target.closest('button[data-chat-action]');
     if (!btn) return;
     const action = btn.dataset.chatAction;
-    if (action === 'copy-email') {
-      const email = btn.dataset.email || '';
-      try {
-        await navigator.clipboard.writeText(email);
-        showToast('Login email copied.');
-      } catch {
-        showToast('Select and copy the email shown above.', 'warning');
-      }
-    } else if (action === 'goto-login-email') {
-      const email = btn.dataset.email || '';
+    if (action === 'open-signup') {
       closeChatDrawer();
-      showView('view-login');
-      const emailInput = $('login-email');
-      if (emailInput && email) {
-        emailInput.value = email;
-      }
-      $('login-password')?.focus();
+      showInlineError('signup-error', '');
+      showView('view-signup');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      $('signup-academy-name')?.focus();
     }
   });
 }
@@ -1489,8 +1989,8 @@ function seedChatWelcome() {
   if (state.chatHistory.length > 0) return;
   state.chatHistory.push({
     role: 'model',
-    text: 'Assalam-o-Alaikum! I am the EduFee PK assistant.\n\nAsk me anything about pricing, smartphone compatibility, or WhatsApp reminders in English or Roman Urdu — or tap "Start free trial" to create your 14-day free account right now.',
-    accountCreated: null,
+    text: 'Assalam-o-Alaikum! I am the EduFee PK assistant.\n\nAsk me anything about pricing, smartphone setup, or WhatsApp reminders in English or Roman Urdu.\n\nNote: For your privacy, never share your password in chat. Tap the button below to create your 14-day free trial privately.',
+    openSignup: true,
   });
 }
 
@@ -1508,9 +2008,12 @@ function closeChatDrawer() {
   state.chatOpen = false;
   $('chat-drawer')?.classList.add('hidden');
   $('chat-fab')?.setAttribute('aria-expanded', 'false');
-  const landingVisible = !$('view-landing')?.classList.contains('hidden');
-  const loginVisible = !$('view-login')?.classList.contains('hidden');
-  if (landingVisible || loginVisible) {
+  const publicVisible =
+    !$('view-landing')?.classList.contains('hidden') ||
+    !$('view-login')?.classList.contains('hidden') ||
+    !$('view-signup')?.classList.contains('hidden') ||
+    !$('view-forgot')?.classList.contains('hidden');
+  if (publicVisible) {
     $('chat-fab')?.classList.remove('hidden');
   }
 }
@@ -1549,40 +2052,25 @@ function renderChatMessages() {
         `;
       }
 
-      const cardHtml =
-        msg.accountCreated && msg.accountCreated.email
-          ? `
-            <div class="mt-2.5 rounded-xl border border-emeraldbrand/25 bg-emeraldbrand-soft p-3 text-xs text-ink">
-              <p class="font-display font-bold text-emeraldbrand">Trial Account Created</p>
-              <p class="mt-1 font-mono text-[12px] break-all">${escapeHtml(msg.accountCreated.email)}</p>
-              <p class="mt-1 text-muted">14-day free trial · Up to ${escapeHtml(msg.accountCreated.maxStudents || 5)} students</p>
-              <div class="mt-2.5 grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  data-chat-action="copy-email"
-                  data-email="${escapeHtml(msg.accountCreated.email)}"
-                  class="min-h-[36px] px-2.5 rounded-lg border border-line bg-white font-semibold text-ink hover:bg-canvas transition"
-                >
-                  Copy Email
-                </button>
-                <button
-                  type="button"
-                  data-chat-action="goto-login-email"
-                  data-email="${escapeHtml(msg.accountCreated.email)}"
-                  class="min-h-[36px] px-2.5 rounded-lg bg-emeraldbrand text-white font-semibold hover:bg-emeraldbrand-hover transition"
-                >
-                  Go to Login
-                </button>
-              </div>
-            </div>
-          `
-          : '';
+      const signupCardHtml = msg.openSignup
+        ? `
+          <div class="mt-2.5 pt-2.5 border-t border-line">
+            <button
+              type="button"
+              data-chat-action="open-signup"
+              class="w-full min-h-[40px] px-3 py-2 rounded-xl bg-emeraldbrand text-white text-xs font-semibold hover:bg-emeraldbrand-hover transition"
+            >
+              Create Free Trial Account (Private Form)
+            </button>
+          </div>
+        `
+        : '';
 
       return `
         <div class="flex justify-start">
           <div class="max-w-[90%] rounded-2xl rounded-bl-md bg-surface border border-line text-ink px-3.5 py-2.5 text-sm leading-relaxed">
             <div>${formatSafeChatText(msg.text)}</div>
-            ${cardHtml}
+            ${signupCardHtml}
           </div>
         </div>
       `;
@@ -1607,7 +2095,6 @@ async function sendChatMessage(text) {
   const cleanText = String(text || '').trim();
   if (!cleanText || state.chatBusy) return;
 
-  // Snapshot prior turns (excluding our new user message)
   const historyPayload = state.chatHistory.slice(-12).map((item) => ({
     role: item.role,
     text: item.text,
@@ -1630,19 +2117,21 @@ async function sendChatMessage(text) {
 
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      throw new Error(data?.error || 'Could not reach the AI Assistant right now.');
+      throw new Error(
+        data?.error || `Could not reach the AI Assistant right now (HTTP ${res.status}).`
+      );
     }
 
     state.chatHistory.push({
       role: 'model',
       text: data.reply || 'How else can I help you with EduFee PK?',
-      accountCreated: data.accountCreated || null,
+      openSignup: Boolean(data.openSignup),
     });
   } catch (err) {
     state.chatHistory.push({
       role: 'model',
       text: err?.message || 'Unable to connect right now. Please try again in a moment.',
-      accountCreated: null,
+      openSignup: false,
     });
   } finally {
     state.chatBusy = false;
