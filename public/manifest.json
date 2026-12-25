@@ -1,0 +1,33 @@
+{
+  "id": "/",
+  "name": "EduFee PK — Fee & Attendance Manager",
+  "short_name": "EduFee PK",
+  "description": "Manage monthly student fees, daily attendance, and 1-click WhatsApp reminders for Pakistani tuition academies, online Quran academies, and gyms.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F5F7F6",
+  "theme_color": "#046C4E",
+  "categories": ["education", "finance", "business", "productivity"],
+  "icons": [
+    {
+      "src": "/pwa-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-maskable-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
