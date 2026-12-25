@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="EduFee PK">
+  <rect width="512" height="512" rx="112" fill="#046C4E"/>
+  <rect x="116" y="104" width="280" height="304" rx="34" fill="#FFFFFF"/>
+  <rect x="156" y="160" width="132" height="24" rx="12" fill="#046C4E"/>
+  <rect x="156" y="212" width="200" height="18" rx="9" fill="#CBD5D0"/>
+  <rect x="156" y="252" width="152" height="18" rx="9" fill="#CBD5D0"/>
+  <circle cx="324" cy="332" r="46" fill="#046C4E"/>
+  <path d="M303 332l14 14 28-28" fill="none" stroke="#FFFFFF" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
